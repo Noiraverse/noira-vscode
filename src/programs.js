@@ -7,6 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { readMistakes, withoutEngineParts } = require('./mistakes');
 
+/** The names a game's rules can have. If a folder has more than one, NoirEngine plays the first of them. */
+const MAIN = ['main.na', 'main.noi', 'main.noira'];
+
 /**
  * The full path of a program. VS Code can be older than the install and miss it in PATH, so this also looks where
  * Cargo puts programs. It never looks in the game's own folder.
@@ -36,7 +39,7 @@ function isFile(file) {
  */
 async function check(noiraFile, programs, resultFile) {
   const [folder, file] = [path.dirname(noiraFile), path.basename(noiraFile)];
-  if (programs.noir && playable(noiraFile)) {
+  if (programs.noir && (await playable(programs.noir, noiraFile))) {
     // No frames: this loads the game and stops. It knows all of NoirEngine's components, which `noira check` doesn't.
     fs.rmSync(resultFile, { force: true });
     const args = ['run', '--headless', '--frames', '0', '--scene', 'main.scene', '--result', resultFile];
@@ -58,11 +61,58 @@ async function check(noiraFile, programs, resultFile) {
 }
 
 /**
- * Whether NoirEngine can play a file: it takes only a `main.noira` with a `main.scene`.
+ * The rules that NoirEngine plays in a folder.
+ * @param {string} folder
+ * @returns {string | undefined}
+ */
+function rulesIn(folder) {
+  return MAIN.map((name) => path.join(folder, name)).find(isFile);
+}
+
+/**
+ * Whether a file is the rules of a whole game, with a `main.scene` next to it. NoirEngine takes nothing else.
  * @param {string} noiraFile
  */
-function playable(noiraFile) {
-  return path.basename(noiraFile) === 'main.noira' && isFile(path.join(path.dirname(noiraFile), 'main.scene'));
+function isGame(noiraFile) {
+  const folder = path.dirname(noiraFile);
+  return rulesIn(folder) === noiraFile && isFile(path.join(folder, 'main.scene'));
+}
+
+/**
+ * Whether this build of NoirEngine can play a file.
+ * @param {string} noir
+ * @param {string} noiraFile
+ */
+async function playable(noir, noiraFile) {
+  return isGame(noiraFile) && reads(noir, path.basename(noiraFile));
+}
+
+/** What {@link reads} found, by program, its date and the file name. @type {Map<string, Promise<boolean>>} */
+const known = new Map();
+
+/**
+ * Whether a build of NoirEngine reads rules from a file with this name. An older one plays the scene without them and
+ * reports no mistakes, so this gives it a file that is wrong and sees if it complains.
+ * @param {string} noir
+ * @param {string} name
+ * @returns {Promise<boolean>}
+ */
+function reads(noir, name) {
+  const key = `${noir}|${fs.statSync(noir).mtimeMs}|${name}`;
+  const test = async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira-'));
+    try {
+      fs.writeFileSync(path.join(folder, 'main.scene'), 'noir-scene 1\n');
+      fs.writeFileSync(path.join(folder, name), 'not noira\n');
+      const args = ['run', '--headless', '--frames', '0', '--scene', 'main.scene', '--result', 'result.json'];
+      return (await start(noir, args, folder)).code !== 0;
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  };
+  const answer = known.get(key) ?? test();
+  known.set(key, answer);
+  return answer;
 }
 
 /**
@@ -82,4 +132,4 @@ function start(program, args, cwd) {
   });
 }
 
-module.exports = { find, check, playable };
+module.exports = { MAIN, find, check, isGame, playable, rulesIn };

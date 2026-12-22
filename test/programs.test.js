@@ -6,19 +6,25 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { check, find } = require('../src/programs');
+const { MAIN, check, find, isGame, playable } = require('../src/programs');
 
 const SAMPLE = path.join(__dirname, '../sample');
 const SCENE = 'noir-scene 1\n[player]\nPosition x=1 y=1\n';
 
 for (const name of /** @type {const} */ (['noira', 'noir'])) {
   const program = find(name, '');
-  test(`${name} checks a game`, { skip: !program && `${name} isn't installed` }, async () => {
+  for (const main of MAIN) test(`${name} checks a ${main}`, { skip: !program && `${name} isn't installed` }, async (t) => {
     // A space and an accent, because Windows folders have them.
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira tést '));
-    const file = path.join(folder, 'main.noira');
+    t.after(() => fs.rmSync(folder, { recursive: true }));
+    const file = path.join(folder, main);
     const run = () => check(file, { [name]: program }, path.join(folder, 'result.json'));
-    for (const part of ['main.noira', 'main.scene']) fs.copyFileSync(path.join(SAMPLE, part), path.join(folder, part));
+    fs.copyFileSync(path.join(SAMPLE, 'main.na'), file);
+    fs.copyFileSync(path.join(SAMPLE, 'main.scene'), path.join(folder, 'main.scene'));
+    if (name === 'noir' && !(await playable(program, file))) {
+      assert.equal(await run(), undefined);
+      return t.skip(`this build of noir can't read ${main}`);
+    }
     assert.deepEqual(await run(), []);
 
     fs.writeFileSync(path.join(folder, 'main.scene'), SCENE);
@@ -29,11 +35,18 @@ for (const name of /** @type {const} */ (['noira', 'noir'])) {
     fs.writeFileSync(path.join(folder, 'main.scene'), SCENE + 'Velocity x\n');
     const [mistake] = await run();
     assert.ok(mistake.scene && mistake.line === 4, JSON.stringify(mistake));
-    fs.rmSync(folder, { recursive: true });
   });
 }
 
+test('the first of main.na, main.noi and main.noira is the game', (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira-test-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  for (const name of ['main.scene', 'main.noira', 'main.noi']) fs.writeFileSync(path.join(folder, name), '');
+  assert.ok(isGame(path.join(folder, 'main.noi')));
+  assert.ok(!isGame(path.join(folder, 'main.noira')));
+});
+
 test('without a program there is nothing to say', async () => {
-  assert.equal(await check(path.join(SAMPLE, 'main.noira'), {}, ''), undefined);
+  assert.equal(await check(path.join(SAMPLE, 'main.na'), {}, ''), undefined);
   assert.equal(find('noira', path.join(__dirname, 'nothing-here')), undefined);
 });

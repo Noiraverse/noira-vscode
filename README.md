@@ -2,11 +2,12 @@
 
 VS Code extension for [Noira](https://github.com/kynthesis/Noira), the AI-first game language made for [NoirEngine](https://github.com/kynthesis/NoirEngine).
 
+- Works with `.na` files, and with the longer endings `.noi` and `.noira`.
 - Colors for the whole language, and a swatch next to each color such as `#4cb05a`.
 - Two-space indentation. A new line after `if`, `for`, `spawn` and the like is indented for you, and blocks fold.
 - Mistakes are underlined when you open or save a file, in `main.scene` too.
 - The play button at the top right, or F5, saves the game and runs it. If it has mistakes, they are listed instead.
-- The Noira cat as the icon of `.noira` files, if your icon theme has none for them.
+- The Noira cat as the icon of Noira files, if your icon theme has none for them.
 
 ## Install
 
@@ -18,7 +19,7 @@ code --install-extension noirmoon.noira-vscode
 
 Colors work right away. To check and run games, install at least one of these. Both need [Rust](https://rustup.rs).
 
-**NoirEngine** v0.0.150 or newer opens the game in a window and knows every component. Older builds ignore `main.noira`, so update yours if mistakes never show up. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program.
+**NoirEngine** v0.0.150 or newer opens the game in a window and knows every component. Builds that can't read `main.na` or `main.noi` yet still play a `main.noira`. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program.
 
 **Noira** alone checks files, and runs a game without a window:
 
@@ -26,7 +27,7 @@ Colors work right away. To check and run games, install at least one of these. B
 cargo install noira
 ```
 
-If you have both, the extension uses NoirEngine for a `main.noira` with a `main.scene` next to it, and Noira for any other file. `noira check` doesn't know all of NoirEngine's components yet. When a file uses one of the others, you get a hint instead of wrong errors.
+If you have both, the extension uses NoirEngine for a `main.na`, `main.noi` or `main.noira` with a `main.scene` next to it, and Noira for any other file. If a folder has more than one of the three, NoirEngine plays the first in that order. The extension also uses Noira when your NoirEngine is too old to read the file. `noira check` doesn't know all of NoirEngine's components yet. When a file uses one of the others, you get a hint instead of wrong errors.
 
 ## While a game runs
 
@@ -51,7 +52,7 @@ npm test
 npm run package
 ```
 
-`sample` is a small game that uses nearly all of the language. Open its `main.noira` to see the colors, or press play to try it.
+`sample` is a small game that uses nearly all of the language. Open its `main.na` to see the colors, or press play to try it.
 
 The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
 

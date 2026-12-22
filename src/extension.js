@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vscode = require('vscode');
 const { underline } = require('./mistakes');
-const { find, check, playable } = require('./programs');
+const { MAIN, find, check, isGame, playable, rulesIn } = require('./programs');
 
 const HELP = 'https://github.com/kynthesis/noira-vscode#install';
 
@@ -37,11 +37,12 @@ function activate(context) {
     const turn = ++checks;
     latest.set(file, turn);
     const result = resultFile(`check-${turn}`);
-    const mistakes = await check(file, programs(), result);
+    const found = programs();
+    const mistakes = await check(file, found, result);
     fs.rmSync(result, { force: true });
     if (latest.get(file) !== turn) return mistakes;
     await show(file, mistakes ?? []);
-    if (!mistakes) tellOnce();
+    if (!mistakes) tellOnce(`${missing(file, found.noir)} Until then, mistakes in this file won't be underlined.`);
     return mistakes;
   };
 
@@ -68,11 +69,10 @@ function activate(context) {
     }
   };
 
-  /** Says once how to get the programs. Colors work without them. */
-  const tellOnce = async () => {
+  /** Says once how to get the programs. Colors work without them. @param {string} text */
+  const tellOnce = async (text) => {
     if (told || context.globalState.get('quiet')) return;
     told = true;
-    const text = "Noira isn't installed, so mistakes in this file won't be underlined.";
     const answer = await vscode.window.showInformationMessage(text, 'How to Install', "Don't Show Again");
     if (answer === 'How to Install') openHelp();
     if (answer === "Don't Show Again") context.globalState.update('quiet', true);
@@ -83,7 +83,7 @@ function activate(context) {
     const document = vscode.window.activeTextEditor?.document;
     const file = document && gameOf(document);
     if (!file) {
-      vscode.window.showErrorMessage('Open a .noira file first.');
+      vscode.window.showErrorMessage('Open a Noira file first.');
       return undefined;
     }
     for (const open of vscode.workspace.textDocuments) {
@@ -96,13 +96,10 @@ function activate(context) {
     const file = await currentFile();
     if (!file) return;
     const { noira, noir } = programs();
-    const window = noir && playable(file);
+    const window = noir && (await playable(noir, file));
     const program = window ? noir : noira;
     if (!program) {
-      const text = noir
-        ? 'NoirEngine needs a main.noira with a main.scene next to it.'
-        : 'To run this game, install NoirEngine, or Noira to run it without a window.';
-      if ((await vscode.window.showErrorMessage(text, 'How to Install')) === 'How to Install') openHelp();
+      if ((await vscode.window.showErrorMessage(missing(file, noir), 'How to Install')) === 'How to Install') openHelp();
       return;
     }
     const mistakes = await checkFile(file);
@@ -200,8 +197,19 @@ const colors = {
 function gameOf(document) {
   if (document.uri.scheme !== 'file') return undefined;
   if (document.languageId === 'noira') return document.uri.fsPath;
-  const file = path.join(path.dirname(document.uri.fsPath), 'main.noira');
-  return path.basename(document.uri.fsPath) === 'main.scene' && fs.existsSync(file) ? file : undefined;
+  if (path.basename(document.uri.fsPath) !== 'main.scene') return undefined;
+  return rulesIn(path.dirname(document.uri.fsPath));
+}
+
+/**
+ * What to install when nothing can check or run a file.
+ * @param {string} file
+ * @param {string | undefined} noir  NoirEngine, if it's installed but can't take this file.
+ */
+function missing(file, noir) {
+  if (!noir) return 'Install NoirEngine to check games and run them in a window, or Noira to do it without one.';
+  if (isGame(file)) return `Your NoirEngine is too old to read ${path.basename(file)}. Update it, or install Noira too.`;
+  return `NoirEngine only takes a ${MAIN.join(', ').replace(/, (?=[^,]*$)/, ' or ')} with a main.scene next to it. Install Noira for other files.`;
 }
 
 /** @param {string} file */
