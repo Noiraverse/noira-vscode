@@ -53,6 +53,8 @@ npm run package
 
 The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
 
+To publish a new version, change the version in `package.json`, push it to `main`, and run **Publish** in the repository's Actions tab.
+
 ## License
 
 [Apache 2.0](https://github.com/kynthesis/noira-vscode/blob/main/LICENSE)
