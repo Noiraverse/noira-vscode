@@ -54,11 +54,9 @@ npm run package
 
 `samples` has three small games: `lamp` (`main.na`), `stars` (`main.noi`) and `tag` (`main.noira`). Open one to see the colors, or press play to try it. `lamp` uses nearly all of the language.
 
-The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
+The tests that check real games are skipped when `noira` or `noir` isn't installed. `npm run package` makes the `.vsix` file.
 
-Every push to `main` also runs the tests and builds the `.vsix` file on GitHub. To download it, open the latest **Build** run in the Actions tab.
-
-To publish a new version, change the version in `package.json`, push it to `main`, and run **Publish** in the repository's Actions tab.
+Every push to `main` runs the tests on GitHub and then publishes the version in `package.json` to the Marketplace. So change the version before you push. If that version is already published, nothing goes out. To download the `.vsix` file, open the latest **Publish** run in the Actions tab.
 
 ## License
 
