@@ -19,7 +19,7 @@ code --install-extension noirmoon.noira-vscode
 
 Colors work right away. To check and run games, install at least one of these. Both need [Rust](https://rustup.rs).
 
-**NoirEngine** v0.0.150 or newer opens the game in a window and knows every component. Builds that can't read `main.na` or `main.noi` yet still play a `main.noira`. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program.
+**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program.
 
 **Noira** alone checks files, and runs a game without a window:
 
