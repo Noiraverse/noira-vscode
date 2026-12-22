@@ -56,6 +56,8 @@ npm run package
 
 The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
 
+Every push to `main` also runs the tests and builds the `.vsix` file on GitHub. To download it, open the latest **Build** run in the Actions tab.
+
 To publish a new version, change the version in `package.json`, push it to `main`, and run **Publish** in the repository's Actions tab.
 
 ## License
