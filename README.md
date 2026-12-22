@@ -10,7 +10,11 @@ VS Code extension for [Noira](https://github.com/kynthesis/Noira), the AI-first 
 
 ## Install
 
-The extension isn't on the VS Code Marketplace yet. Download the `.vsix` file, open the Extensions view in VS Code, and pick **Install from VSIX...** in its `...` menu.
+Search for **Noira** in the Extensions view of VS Code, or run this:
+
+```
+code --install-extension noirmoon.noira-vscode
+```
 
 Colors work right away. To check and run games, install at least one of these. Both need [Rust](https://rustup.rs).
 

@@ -1,0 +1,30 @@
+# Publishes the version in package.json to the VS Code Marketplace. Start it from the Actions tab.
+#
+# There is no token to keep: the Marketplace trusts this file by its name, in this repository. If you rename it,
+# change the policy under Trusted Publishing on the publisher's Marketplace page too.
+name: Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npx vsce publish --oidc
