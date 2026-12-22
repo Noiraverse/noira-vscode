@@ -1,0 +1,47 @@
+noir-scene 1
+# Lamp: keep the moths off your lamp.
+# A/D or Left/Right move, Space or W fires. 3 lives.
+window title=Lamp
+view 320 180
+clear #14121f
+bind left A Left
+bind right D Right
+bind fire Space W Up
+
+[night]
+Night
+
+[lamp]
+Position x=160 y=150
+Sprite w=10 h=14 color=#fff080
+Glow
+
+[ground]
+Position x=160 y=176
+Sprite w=320 h=8 color=#2e2a45
+
+[player]
+Position x=120 y=168
+Velocity
+Sprite w=12 h=8 color=#f4f0e4
+Move up= down= speed=130
+Clamp min_x=6 max_x=314
+
+[score]
+Position x=50 y=10
+Text text="SCORE 0"
+Counter label="SCORE "
+
+[lives]
+Position x=280 y=10
+Text text="LIVES 3"
+Counter value=3 label="LIVES "
+
+[banner]
+Position x=160 y=80
+Text text=""
+
+[again]
+Position x=160 y=100
+Text text=""
+Again action=fire text="FIRE TO PLAY AGAIN"

@@ -1,0 +1,121 @@
+noira 1
+# Moths fly at your lamp. Move and fire to keep them off it.
+# This game uses nearly all of the language, so it's also a test for the colors.
+
+component Night every:whole=60 wave:whole=0 over=false cheer="THE LAMP STAYS LIT"
+component Moth speed=22.5 hp:whole=1 boss=false
+component Spark life:whole=90 target:Moth
+component Glow color=#fff080 low=#ff606080
+
+# Runs once, when the game starts.
+on start
+  show(banner, "KEEP THE LAMP LIT")
+  for i in 0..4
+    spawn_moth(40 + i * 80, -10, false)
+
+# Runs every frame, before things move.
+on tick
+  if night.over
+    if play_again()
+      restart()
+    return
+
+  if every(night.every)
+    night.wave += 1
+    show(banner, "")
+    let boss = night.wave % 8 == 0
+    spawn_moth(random(0, 320), -10, boss)
+    if night.wave >= 40
+      finish(night.cheer)
+      return
+
+  if pressed("fire") and count(all Moth) > 0 and count(all Spark) < 6
+    fire(nearest(player.x, player.y))
+    play("blip", 0.3)
+
+  for moth in all Moth
+    let dx = lamp.x - moth.x
+    let dy = lamp.y - moth.y
+    let far = max(hypot(dx, dy), 0.001)
+    let sway = sin(frame() / 20 + moth.x) * 12
+    moth.vx = dx / far * moth.speed + sway
+    moth.vy = dy / far * moth.speed
+
+  steer_sparks()
+
+# Runs every frame, after things have moved.
+on late
+  for moth in all Moth near lamp within 12
+    destroy(moth)
+    play("hit", 0.5)
+    if add(lives, -1) <= 0
+      finish("THE LAMP WENT OUT")
+      return
+  if lives.value <= 1
+    lamp.Sprite.color = lamp.Glow.low
+  else
+    lamp.Sprite.color = lamp.Glow.color
+
+fn steer_sparks()
+  for spark in all Spark
+    spark.life -= 1
+    if spark.life == 0 or spark.y < -10
+      destroy(spark)
+      continue
+    # The moth it was after can be gone by now.
+    if spark.target
+      let dx = spark.target.x - spark.x
+      let dy = spark.target.y - spark.y
+      let far = max(sqrt(dx * dx + dy * dy), 1)
+      spark.vx = dx / far * 160
+      spark.vy = dy / far * 160
+    for moth in all Moth near spark within 8
+      moth.hp -= 1
+      if moth.hp <= 0
+        add(score, moth.Moth.speed * 2)
+        destroy(moth)
+      destroy(spark)
+      break
+
+fn fire(moth)
+  spawn
+    Position x=player.x y=player.y - 6
+    Velocity y=-160
+    Sprite w=3 h=3 color=#fff080
+    Spark target=moth
+
+# The moth closest to a place. Call it only when there is one.
+fn nearest(x, y)
+  let best = pick(all Moth)
+  for moth in all Moth
+    if abs(moth.x - x) + abs(moth.y - y) < abs(best.x - x) + abs(best.y - y)
+      best = moth
+  return best
+
+fn spawn_moth(x, y, boss)
+  let tints = [#c8b6ff, #9fd356, #5ab8e0]
+  let size = 7
+  let hp = 1
+  if boss
+    size = 14
+    hp = 3
+  else if not night.over and x > 160
+    size *= 1.25
+  spawn
+    Position x=x y=y
+    Velocity
+    Sprite w=size h=size / 1.5 color=tints[night.wave % 3]
+    Moth hp=hp boss=boss
+
+fn finish(text)
+  night.over = true
+  clear(all Moth)
+  stop(banner, text)
+
+fn restart()
+  clear(all Spark)
+  night.over = false
+  night.wave = 0
+  set(score, 0)
+  set(lives, 3)
+  show(banner, "")

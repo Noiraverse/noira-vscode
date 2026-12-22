@@ -51,6 +51,8 @@ npm test
 npm run package
 ```
 
+`sample` is a small game that uses nearly all of the language. Open its `main.noira` to see the colors, or press play to try it.
+
 The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
 
 To publish a new version, change the version in `package.json`, push it to `main`, and run **Publish** in the repository's Actions tab.

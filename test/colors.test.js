@@ -105,7 +105,7 @@ test('mistakes that show without checking', () =>
   has('  a = "open\n  b = #12\n\tc', '"open invalid.illegal.unclosed-text', '#12 invalid.illegal.color'));
 
 test('nothing in a whole game is left without a color or marked as wrong', async () => {
-  const source = fs.readFileSync(process.env.NOIRA_FILE ?? path.join(__dirname, 'game.noira'), 'utf8');
+  const source = fs.readFileSync(process.env.NOIRA_FILE ?? path.join(__dirname, '../sample/main.noira'), 'utf8');
   const odd = (await colors(source)).filter((c) => / (source|invalid.*)$/.test(c) && !/^[(),[\]]+ /.test(c));
   assert.deepEqual(odd, []);
 });
