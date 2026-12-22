@@ -58,6 +58,10 @@ The tests that check real games are skipped when `noira` or `noir` isn't install
 
 Every push to `main` runs the tests on GitHub and then publishes the version in `package.json` to the Marketplace. So change the version before you push. If that version is already published, nothing goes out. To download the `.vsix` file, open the latest **Publish** run in the Actions tab.
 
+## Sponsor
+
+If the extension is useful to you, you can [sponsor its development on GitHub](https://github.com/sponsors/kynthesis).
+
 ## License
 
 [Apache 2.0](https://github.com/kynthesis/noira-vscode/blob/main/LICENSE)
