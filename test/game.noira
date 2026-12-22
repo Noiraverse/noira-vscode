@@ -1,0 +1,39 @@
+noira 1
+# Enemies walk to the player, and shots stop them.
+
+component Enemy speed=30 hp:whole=3 boss=false
+component Shot life:whole=50 target:Enemy
+
+on start
+  for i in 0..4
+    spawn_enemy(40 + i * 22, 20.5)
+
+on tick
+  if pressed("fire") and count(all Shot) < 4
+    spawn
+      Position x=player.x y=player.y - 6
+      Velocity y=-200
+      Sprite w=2 h=4 color=#fff080
+      Shot
+  for enemy in all Enemy
+    let far = hypot(player.x - enemy.x, player.y - enemy.y)
+    if not enemy.boss or far > 4
+      enemy.vx = (player.x - enemy.x) / far * enemy.speed
+    else
+      enemy.vx = 0
+  for shot in all Shot
+    shot.life -= 1
+    if shot.life == 0
+      destroy(shot)
+      continue
+    for enemy in all Enemy near shot within 8
+      add(score, enemy.Enemy.hp)
+      destroy(enemy)
+      break
+
+fn spawn_enemy(x, y)
+  spawn
+    Position x=x y=y
+    Velocity
+    Sprite w=8 h=8 color=#ff6060
+    Enemy

@@ -1,0 +1,8 @@
+**
+!package.json
+!README.md
+!LICENSE
+!language-configuration.json
+!images/*.png
+!src/*.js
+!syntaxes/*.json

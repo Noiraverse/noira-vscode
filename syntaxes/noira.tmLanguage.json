@@ -1,0 +1,122 @@
+{
+  "name": "Noira",
+  "scopeName": "source.noira",
+  "patterns": [
+    { "include": "#tab" },
+    { "include": "#comment" },
+    {
+      "match": "^(noira)\\s+(\\d+)(?=\\s|$)",
+      "captures": {
+        "1": { "name": "keyword.control.noira" },
+        "2": { "name": "constant.numeric.noira" }
+      }
+    },
+    {
+      "comment": "component Enemy speed=30 every:whole=90 target:Enemy",
+      "begin": "^(component)\\s+([A-Za-z_]\\w*)",
+      "beginCaptures": {
+        "1": { "name": "storage.type.component.noira" },
+        "2": { "name": "entity.name.type.noira" }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "match": "([A-Za-z_]\\w*)\\s*(:)\\s*(?:(whole)\\b|([A-Za-z_]\\w*))",
+          "captures": {
+            "1": { "name": "variable.other.property.noira" },
+            "2": { "name": "punctuation.separator.noira" },
+            "3": { "name": "support.type.noira" },
+            "4": { "name": "entity.name.type.noira" }
+          }
+        },
+        { "include": "#set-field" },
+        { "include": "#expression" }
+      ]
+    },
+    {
+      "comment": "A line under spawn: Position x=1 y=2",
+      "begin": "^\\s+([A-Z]\\w*)(?=\\s|$)",
+      "beginCaptures": { "1": { "name": "entity.name.type.noira" } },
+      "end": "$",
+      "patterns": [{ "include": "#set-field" }, { "include": "#expression" }]
+    },
+    {
+      "match": "^(on)\\s+(start|tick|late)\\b",
+      "captures": {
+        "1": { "name": "keyword.control.noira" },
+        "2": { "name": "entity.name.function.event.noira" }
+      }
+    },
+    {
+      "begin": "^(fn)\\s+([A-Za-z_]\\w*)\\s*(\\()",
+      "beginCaptures": {
+        "1": { "name": "storage.type.function.noira" },
+        "2": { "name": "entity.name.function.noira" },
+        "3": { "name": "punctuation.definition.parameters.noira" }
+      },
+      "end": "\\)|$",
+      "endCaptures": { "0": { "name": "punctuation.definition.parameters.noira" } },
+      "patterns": [
+        { "match": "[A-Za-z_]\\w*", "name": "variable.parameter.noira" },
+        { "match": ",", "name": "punctuation.separator.noira" }
+      ]
+    },
+    { "include": "#expression" }
+  ],
+  "repository": {
+    "tab": { "match": "\\t", "name": "invalid.illegal.tab.noira" },
+    "comment": { "match": "#(?= |$).*$", "name": "comment.line.number-sign.noira" },
+    "set-field": {
+      "comment": "Any word can be a field here, such as on=false",
+      "match": "([A-Za-z_]\\w*)\\s*(=)(?!=)",
+      "captures": {
+        "1": { "name": "variable.other.property.noira" },
+        "2": { "name": "keyword.operator.assignment.noira" }
+      }
+    },
+    "expression": {
+      "patterns": [
+        { "include": "#tab" },
+        { "include": "#comment" },
+        { "match": "\"[^\"]*\"", "name": "string.quoted.double.noira" },
+        { "match": "\"[^\"]*$", "name": "invalid.illegal.unclosed-text.noira" },
+        { "match": "#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})(?![0-9A-Za-z])", "name": "constant.other.color.noira" },
+        { "match": "#[0-9A-Za-z]*", "name": "invalid.illegal.color.noira" },
+        {
+          "comment": "After a dot, a word is always a field, or a component as in enemy.Enemy.hp",
+          "match": "(?<!\\.)(\\.)(?:([A-Z]\\w*)|([a-z_]\\w*))",
+          "captures": {
+            "1": { "name": "punctuation.accessor.noira" },
+            "2": { "name": "entity.name.type.noira" },
+            "3": { "name": "variable.other.property.noira" }
+          }
+        },
+        { "match": "\\b\\d+(?:\\.\\d+)?", "name": "constant.numeric.noira" },
+        { "match": "\\b(?:true|false)\\b", "name": "constant.language.boolean.noira" },
+        { "match": "\\blet\\b", "name": "storage.type.noira" },
+        { "match": "\\b(?:and|or|not)\\b", "name": "keyword.operator.logical.noira" },
+        {
+          "comment": "expect, match, test, wait and while are reserved",
+          "match": "\\b(?:all|break|component|continue|else|expect|fn|for|if|in|match|noira|on|return|spawn|test|wait|while)\\b",
+          "name": "keyword.control.noira"
+        },
+        {
+          "comment": "These are words of their own only after `in all Kind`",
+          "match": "(?<=[\\w)\\]] )(?:near|within|touching)(?= [\\w(\\[-])",
+          "name": "keyword.control.noira"
+        },
+        {
+          "match": "\\b(?:abs|add|atan2|clamp|clear|cos|count|destroy|distance|every|floor|frame|held|hypot|lerp|max|min|overlap|pick|play|play_again|pressed|random|round|set|show|sign|sin|sqrt|stop)(?=\\s*\\()",
+          "name": "support.function.noira"
+        },
+        { "match": "[a-z_]\\w*(?=\\s*\\()", "name": "entity.name.function.call.noira" },
+        { "match": "\\b[A-Z]\\w*", "name": "entity.name.type.noira" },
+        { "match": "\\.\\.", "name": "keyword.operator.range.noira" },
+        { "match": "==|!=|<=|>=|<|>", "name": "keyword.operator.comparison.noira" },
+        { "match": "\\+=|-=|\\*=|/=|=", "name": "keyword.operator.assignment.noira" },
+        { "match": "[+\\-*/%]", "name": "keyword.operator.arithmetic.noira" },
+        { "match": "[a-z_]\\w*", "name": "variable.other.noira" }
+      ]
+    }
+  }
+}

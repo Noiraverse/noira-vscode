@@ -1,0 +1,54 @@
+# Noira for VS Code
+
+VS Code extension for [Noira](https://github.com/kynthesis/Noira), the AI-first game language made for [NoirEngine](https://github.com/kynthesis/NoirEngine).
+
+- Colors for the whole language, and a swatch next to each color such as `#4cb05a`.
+- Two-space indentation. A new line after `if`, `for`, `spawn` and the like is indented for you, and blocks fold.
+- Mistakes are underlined when you open or save a file, in `main.scene` too.
+- The play button at the top right, or F5, saves the game and runs it. If it has mistakes, they are listed instead.
+- The Noira cat as the icon of `.noira` files, if your icon theme has none for them.
+
+## Install
+
+The extension isn't on the VS Code Marketplace yet. Download the `.vsix` file, open the Extensions view in VS Code, and pick **Install from VSIX...** in its `...` menu.
+
+Colors work right away. To check and run games, install at least one of these. Both need [Rust](https://rustup.rs).
+
+**NoirEngine** v0.0.150 or newer opens the game in a window and knows every component. Older builds ignore `main.noira`, so update yours if mistakes never show up. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program.
+
+**Noira** alone checks files, and runs a game without a window:
+
+```
+cargo install noira
+```
+
+If you have both, the extension uses NoirEngine for a `main.noira` with a `main.scene` next to it, and Noira for any other file. `noira check` doesn't know all of NoirEngine's components yet. When a file uses one of the others, you get a hint instead of wrong errors.
+
+## While a game runs
+
+NoirEngine and Noira both load your changes when you save, so you don't have to run the game again. Pressing play a second time starts it over.
+
+## Settings
+
+The extension finds both programs in your `PATH` and in Cargo's folder. If yours are somewhere else, set the full path:
+
+| Setting | Program |
+| --- | --- |
+| `noira.noirPath` | NoirEngine's `noir` |
+| `noira.noiraPath` | `noira` |
+
+In a folder you haven't marked as trusted, VS Code shows the colors but doesn't check or run anything.
+
+## Work on the extension
+
+```
+npm install
+npm test
+npm run package
+```
+
+The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
+
+## License
+
+[Apache 2.0](https://github.com/kynthesis/noira-vscode/blob/main/LICENSE)

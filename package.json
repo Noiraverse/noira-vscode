@@ -1,0 +1,131 @@
+{
+  "name": "noira-vscode",
+  "displayName": "Noira",
+  "description": "VS Code extension for Noira, the AI-first game language made for NoirEngine. Syntax colors, error checking and one-click run.",
+  "version": "0.0.1",
+  "publisher": "kynthesis",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kynthesis/noira-vscode.git"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#0a0a12",
+    "theme": "dark"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "keywords": [
+    "noira",
+    "noirengine",
+    "game",
+    "gamedev"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./src/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Games are only checked and run in folders you trust."
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Checking and running a game needs its files on this computer."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "noira",
+        "aliases": [
+          "Noira"
+        ],
+        "extensions": [
+          ".noira"
+        ],
+        "firstLine": "^noira \\d+\\s*$",
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/file.png",
+          "dark": "./images/file.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "noira",
+        "scopeName": "source.noira",
+        "path": "./syntaxes/noira.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[noira]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        "editor.acceptSuggestionOnEnter": "smart"
+      }
+    },
+    "commands": [
+      {
+        "command": "noira.run",
+        "category": "Noira",
+        "title": "Run Game",
+        "icon": "$(play)",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "noira.check",
+        "category": "Noira",
+        "title": "Check for Mistakes",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "noira.run",
+          "when": "resourceLangId == noira && resourceScheme == file"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "noira.run",
+        "key": "f5",
+        "when": "editorLangId == noira && !inDebugMode"
+      }
+    ],
+    "configuration": {
+      "title": "Noira",
+      "properties": {
+        "noira.noiraPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Full path of the `noira` program. Leave it empty to find it by itself."
+        },
+        "noira.noirPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Full path of NoirEngine's `noir` program. Leave it empty to find it by itself."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.2.0"
+  }
+}
