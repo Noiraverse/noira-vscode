@@ -8,7 +8,9 @@ const path = require('node:path');
 const { test } = require('node:test');
 const { MAIN, check, find, isGame, playable } = require('../src/programs');
 
-const SAMPLE = path.join(__dirname, '../sample');
+const SAMPLES = path.join(__dirname, '../samples');
+/** A sample game for each of the names. */
+const GAMES = { 'main.na': 'lamp', 'main.noi': 'stars', 'main.noira': 'tag' };
 const SCENE = 'noir-scene 1\n[player]\nPosition x=1 y=1\n';
 
 for (const name of /** @type {const} */ (['noira', 'noir'])) {
@@ -19,8 +21,7 @@ for (const name of /** @type {const} */ (['noira', 'noir'])) {
     t.after(() => fs.rmSync(folder, { recursive: true }));
     const file = path.join(folder, main);
     const run = () => check(file, { [name]: program }, path.join(folder, 'result.json'));
-    fs.copyFileSync(path.join(SAMPLE, 'main.na'), file);
-    fs.copyFileSync(path.join(SAMPLE, 'main.scene'), path.join(folder, 'main.scene'));
+    fs.cpSync(path.join(SAMPLES, GAMES[main]), folder, { recursive: true });
     if (name === 'noir' && !(await playable(program, file))) {
       assert.equal(await run(), undefined);
       return t.skip(`this build of noir can't read ${main}`);
@@ -47,6 +48,6 @@ test('the first of main.na, main.noi and main.noira is the game', (t) => {
 });
 
 test('without a program there is nothing to say', async () => {
-  assert.equal(await check(path.join(SAMPLE, 'main.na'), {}, ''), undefined);
+  assert.equal(await check(path.join(SAMPLES, 'lamp', 'main.na'), {}, ''), undefined);
   assert.equal(find('noira', path.join(__dirname, 'nothing-here')), undefined);
 });

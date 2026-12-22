@@ -52,7 +52,7 @@ npm test
 npm run package
 ```
 
-`sample` is a small game that uses nearly all of the language. Open its `main.na` to see the colors, or press play to try it.
+`samples` has three small games: `lamp` (`main.na`), `stars` (`main.noi`) and `tag` (`main.noira`). Open one to see the colors, or press play to try it. `lamp` uses nearly all of the language.
 
 The tests that check real games are skipped when `noira` or `noir` isn't installed. The last command makes the `.vsix` file.
 

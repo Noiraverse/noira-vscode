@@ -1,0 +1,37 @@
+noir-scene 1
+# Stars: catch what falls. A/D or Left/Right move. Gold stars are worth 5.
+window title=Stars
+view 320 180
+clear #101a33
+bind left A Left
+bind right D Right
+bind fire Space W Up
+
+[fall]
+Fall
+
+[basket]
+Position x=160 y=168
+Velocity
+Sprite w=28 h=6 color=#c98a4b
+Move up= down= speed=170
+Clamp min_x=14 max_x=306
+
+[score]
+Position x=50 y=10
+Text text="SCORE 0"
+Counter label="SCORE "
+
+[misses]
+Position x=275 y=10
+Text text="MISSED 0"
+Counter label="MISSED "
+
+[banner]
+Position x=160 y=80
+Text text=""
+
+[again]
+Position x=160 y=100
+Text text=""
+Again action=fire text="SPACE TO PLAY AGAIN"

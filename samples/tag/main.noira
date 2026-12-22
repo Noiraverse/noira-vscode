@@ -1,0 +1,60 @@
+noira 1
+# Stay away from the red ones. A new one joins every five seconds.
+
+component Chaser speed=45
+component Clock every:whole=60 over=false
+
+on start
+  spawn_chaser(20, 20)
+
+on tick
+  if clock.over
+    player.vx = 0
+    player.vy = 0
+    if play_again()
+      restart()
+    return
+
+  if every(clock.every)
+    if add(seconds, 1) % 5 == 0
+      # In the corner that is farthest from the player.
+      let x = 20
+      let y = 20
+      if player.x < 160
+        x = 300
+      if player.y < 90
+        y = 160
+      spawn_chaser(x, y)
+
+  for chaser in all Chaser
+    let dx = player.x - chaser.x
+    let dy = player.y - chaser.y
+    let far = hypot(dx, dy)
+    if far < 8
+      clock.over = true
+      play("explosion", 0.5)
+      stop(banner, "CAUGHT")
+      break
+    chaser.vx = dx / far * chaser.speed
+    chaser.vy = dy / far * chaser.speed
+
+  if clock.over
+    for chaser in all Chaser
+      chaser.vx = 0
+      chaser.vy = 0
+
+fn spawn_chaser(x, y)
+  spawn
+    Position x=x y=y
+    Velocity
+    Sprite w=8 h=8 color=#ff5a5f
+    Chaser speed=random(35, 60)
+
+fn restart()
+  clear(all Chaser)
+  clock.over = false
+  player.x = 160
+  player.y = 90
+  set(seconds, 0)
+  show(banner, "")
+  spawn_chaser(20, 20)

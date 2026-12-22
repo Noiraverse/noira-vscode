@@ -1,0 +1,49 @@
+noira 1
+# Catch the falling stars in your basket. Miss three and it's over. They fall faster as you catch more.
+
+component Fall every:whole=50 speed=40 over=false
+component Star worth=1
+
+on tick
+  if fall.over
+    if play_again()
+      restart()
+    return
+
+  if every(fall.every)
+    let gold = random(0, 10) < 2
+    spawn_star(random(10, 310), gold)
+
+  for star in all Star
+    if abs(star.x - basket.x) < (basket.w + star.w) / 2 and abs(star.y - basket.y) < (basket.h + star.h) / 2
+      add(score, star.worth)
+      play("coin", 0.4)
+      destroy(star)
+      fall.speed = min(fall.speed + 2, 120)
+    else if star.y > 185
+      destroy(star)
+      play("hit", 0.4)
+      if add(misses, 1) >= 3
+        fall.over = true
+        clear(all Star)
+        stop(banner, "THE SKY IS EMPTY")
+        return
+
+fn spawn_star(x, gold)
+  let color = #f4f0e4
+  let worth = 1
+  if gold
+    color = #ffd23f
+    worth = 5
+  spawn
+    Position x=x y=-5
+    Velocity y=fall.speed
+    Sprite w=5 h=5 color=color
+    Star worth=worth
+
+fn restart()
+  fall.over = false
+  fall.speed = 40
+  set(score, 0)
+  set(misses, 0)
+  show(banner, "")
