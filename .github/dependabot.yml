@@ -1,0 +1,19 @@
+# Once a month, Dependabot opens one pull request for newer npm packages and one for newer GitHub Actions.
+# Nothing merges by itself, and a pull request is tested but never published.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      packages:
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
