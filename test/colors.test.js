@@ -104,11 +104,40 @@ test('functions', () =>
 test('mistakes that show without checking', () =>
   has('  a = "open\n  b = #12\n\tc', '"open invalid.illegal.unclosed-text', '#12 invalid.illegal.color'));
 
-const samples = path.join(__dirname, '../samples');
-for (const sample of fs.readdirSync(samples)) {
-  test(`nothing in ${sample} is left without a color or marked as wrong`, async () => {
-    const file = fs.readdirSync(path.join(samples, sample)).find((name) => name !== 'main.scene');
-    const source = fs.readFileSync(path.join(samples, sample, file), 'utf8');
+test('programs', async () => {
+  await has('use lex', 'use keyword.control', 'lex entity.name.namespace');
+  await has(
+    'record Node value=0 left:Node items:[[int]] name="a"',
+    'record storage.type.record',
+    'left variable.other.property',
+    'Node entity.name.type',
+    'int support.type',
+    'name variable.other.property',
+  );
+  await has(
+    'fn insert(at: Node?, items: [int]) -> text',
+    'at variable.parameter',
+    'Node entity.name.type',
+    '? keyword.operator.optional',
+    'int support.type',
+    '-> keyword.operator.arrow',
+    'text support.type',
+  );
+  await has('  let a: [Node] = none', 'a variable.other', 'Node entity.name.type', '= keyword.operator.assignment', 'none constant.language.none');
+  await has('  while length(a) > b', 'while keyword.control', 'length support.function', 'b variable.other');
+  await has('  push(a, Node(value=1, low = b == c))', 'push support.function', 'value variable.other.property', 'low variable.other.property', 'b variable.other');
+});
+
+test('text with a \\ in it', async () => {
+  await has('  print("a\\n\\"b\\\\" + c)', '\\n constant.character.escape', '\\" constant.character.escape', '\\\\ constant.character.escape', 'c variable.other');
+  await has('  show(banner, "C:\\")', '"C:\\" string.quoted.double', 'banner variable.other');
+});
+
+const samples = ['lamp/main.na', 'stars/main.noi', 'tag/main.noira'].map((name) => path.join(__dirname, '../samples', name));
+const program = ['main.na', 'words.na'].map((name) => path.join(__dirname, 'program', name));
+for (const file of [...samples, ...program]) {
+  test(`nothing in ${path.relative(path.join(__dirname, '..'), file)} is left without a color or marked as wrong`, async () => {
+    const source = fs.readFileSync(file, 'utf8');
     const odd = (await colors(source)).filter((c) => / (source|invalid.*)$/.test(c) && !/^[(),[\]]+ /.test(c));
     assert.deepEqual(odd, []);
   });

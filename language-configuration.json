@@ -10,7 +10,7 @@
   "wordPattern": "#[0-9A-Fa-f]+|[A-Za-z_][A-Za-z0-9_]*|\\d+(?:\\.\\d+)?",
   "folding": { "offSide": true },
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(?:(?:on|fn|if|else|for)\\b(?!\\s*=).*|(?:let\\s+\\w+\\s*=\\s*)?spawn\\s*(?:#\\s.*)?)$",
+    "increaseIndentPattern": "^\\s*(?:(?:on|fn|if|else|for|while)\\b(?!\\s*=).*|(?:let\\s+\\w+\\s*=\\s*)?spawn\\s*(?:#\\s.*)?)$",
     "decreaseIndentPattern": "^\\s*else\\b"
   },
   "onEnterRules": [

@@ -11,7 +11,7 @@ const ENGINE_ONLY = new Set(
 
 /**
  * @typedef {object} Mistake
- * @property {boolean} scene  Whether it is in `main.scene` instead of the Noira file.
+ * @property {string} file    The name of the file it is in, without its folder.
  * @property {number} line    Counted from 1.
  * @property {number} col     Counted from 1, in whole characters. 0 stands for the whole line.
  * @property {string} message
@@ -20,29 +20,29 @@ const ENGINE_ONLY = new Set(
 
 /**
  * @param {string} text  What the program printed about the mistakes.
- * @param {string} file  The name of the Noira file, without its folder.
+ * @param {string[]} files  The names of the files it can be about. What has no place goes to the first.
  * @returns {Mistake[]}
  */
-function readMistakes(text, file) {
+function readMistakes(text, files) {
   /** @type {Mistake[]} */
   const mistakes = [];
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim() || line.startsWith('note: ')) continue;
-    const scene = line.startsWith('main.scene:');
-    const rest = scene || line.startsWith(`${file}:`) ? line.slice((scene ? 'main.scene' : file).length) : '';
+    const file = files.find((name) => line.startsWith(`${name}:`)) ?? files[0];
+    const rest = line.startsWith(`${file}:`) ? line.slice(file.length) : '';
     const place = /^:(\d+):(\d+): (.*)$/.exec(rest);
     // NoirEngine writes "scene `main.scene`, line 3: ..." and gives no column.
     const inScene = /^scene `[^`]*`(?:, line (\d+))?[:,] (.*)$/.exec(line);
     if (place) {
-      mistakes.push({ scene, line: +place[1], col: +place[2], message: place[3] });
+      mistakes.push({ file, line: +place[1], col: +place[2], message: place[3] });
     } else if (inScene) {
-      mistakes.push({ scene: true, line: +(inScene[1] ?? 1), col: 0, message: inScene[2] });
+      mistakes.push({ file: 'main.scene', line: +(inScene[1] ?? 1), col: 0, message: inScene[2] });
     } else if (rest) {
-      mistakes.push({ scene, line: 1, col: 0, message: rest.replace(/^:\s*/, '') });
+      mistakes.push({ file, line: 1, col: 0, message: rest.replace(/^:\s*/, '') });
     } else if (mistakes.length) {
       mistakes[mistakes.length - 1].message += `\n${line}`;
     } else {
-      mistakes.push({ scene: false, line: 1, col: 0, message: line });
+      mistakes.push({ file, line: 1, col: 0, message: line });
     }
   }
   return mistakes;

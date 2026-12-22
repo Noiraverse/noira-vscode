@@ -12,22 +12,17 @@
       }
     },
     {
-      "comment": "component Enemy speed=30 every:whole=90 target:Enemy",
-      "begin": "^(component)\\s+([A-Za-z_]\\w*)",
+      "comment": "component Enemy speed=30 every:whole=90 target:Enemy, and record Node value=0 left:Node items:[int]",
+      "begin": "^(component|record)\\s+([A-Za-z_]\\w*)",
       "beginCaptures": {
-        "1": { "name": "storage.type.component.noira" },
+        "1": { "name": "storage.type.$1.noira" },
         "2": { "name": "entity.name.type.noira" }
       },
       "end": "$",
       "patterns": [
         {
-          "match": "([A-Za-z_]\\w*)\\s*(:)\\s*(?:(whole)\\b|([A-Za-z_]\\w*))",
-          "captures": {
-            "1": { "name": "variable.other.property.noira" },
-            "2": { "name": "punctuation.separator.noira" },
-            "3": { "name": "support.type.noira" },
-            "4": { "name": "entity.name.type.noira" }
-          }
+          "match": "[A-Za-z_]\\w*(?=\\s*:)",
+          "name": "variable.other.property.noira"
         },
         { "include": "#set-field" },
         { "include": "#expression" }
@@ -48,6 +43,14 @@
       }
     },
     {
+      "comment": "use lex",
+      "match": "^(use)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "keyword.control.noira" },
+        "2": { "name": "entity.name.namespace.noira" }
+      }
+    },
+    {
       "begin": "^(fn)\\s+([A-Za-z_]\\w*)\\s*(\\()",
       "beginCaptures": {
         "1": { "name": "storage.type.function.noira" },
@@ -57,6 +60,7 @@
       "end": "\\)|$",
       "endCaptures": { "0": { "name": "punctuation.definition.parameters.noira" } },
       "patterns": [
+        { "include": "#type" },
         { "match": "[A-Za-z_]\\w*", "name": "variable.parameter.noira" },
         { "match": ",", "name": "punctuation.separator.noira" }
       ]
@@ -74,11 +78,47 @@
         "2": { "name": "keyword.operator.assignment.noira" }
       }
     },
+    "type": {
+      "comment": "Only programs write types: `: [int]`, `: Node?`, `-> text`. Games have them after a component's field.",
+      "begin": "(:)|(->)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.separator.noira" },
+        "2": { "name": "keyword.operator.arrow.noira" }
+      },
+      "end": "(?<=[\\w\\]?])(?![\\w\\]?])|(?=[^\\s\\w\\[\\]?])|$",
+      "patterns": [
+        { "match": "\\b(?:bool|int|number|text|whole)\\b", "name": "support.type.noira" },
+        { "match": "[A-Za-z_]\\w*", "name": "entity.name.type.noira" },
+        { "match": "\\?", "name": "keyword.operator.optional.noira" }
+      ]
+    },
+    "text": {
+      "comment": "In a program, \\n, \\\" and \\\\ stand for other signs. In a game, a \\ is only a \\, also right before the last quote.",
+      "patterns": [
+        {
+          "match": "\"(?:[^\"\\\\]|\\\\[n\"\\\\])*\"",
+          "name": "string.quoted.double.noira",
+          "captures": {
+            "0": { "patterns": [{ "match": "\\\\[n\"\\\\]", "name": "constant.character.escape.noira" }] }
+          }
+        },
+        { "match": "\"[^\"]*\"", "name": "string.quoted.double.noira" }
+      ]
+    },
     "expression": {
       "patterns": [
         { "include": "#tab" },
         { "include": "#comment" },
-        { "match": "\"[^\"]*\"", "name": "string.quoted.double.noira" },
+        { "include": "#text" },
+        { "include": "#type" },
+        {
+          "comment": "Node(value=1)",
+          "match": "(?<=[(,]|[(,] )([A-Za-z_]\\w*)\\s*(=)(?!=)",
+          "captures": {
+            "1": { "name": "variable.other.property.noira" },
+            "2": { "name": "keyword.operator.assignment.noira" }
+          }
+        },
         { "match": "\"[^\"]*$", "name": "invalid.illegal.unclosed-text.noira" },
         { "match": "#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})(?![0-9A-Za-z])", "name": "constant.other.color.noira" },
         { "match": "#[0-9A-Za-z]*", "name": "invalid.illegal.color.noira" },
@@ -93,10 +133,11 @@
         },
         { "match": "\\b\\d+(?:\\.\\d+)?", "name": "constant.numeric.noira" },
         { "match": "\\b(?:true|false)\\b", "name": "constant.language.boolean.noira" },
+        { "match": "\\bnone\\b", "name": "constant.language.none.noira" },
         { "match": "\\blet\\b", "name": "storage.type.noira" },
         { "match": "\\b(?:and|or|not)\\b", "name": "keyword.operator.logical.noira" },
         {
-          "comment": "expect, match, test, wait and while are reserved",
+          "comment": "expect, match, test and wait are reserved. while is for programs",
           "match": "\\b(?:all|break|component|continue|else|expect|fn|for|if|in|match|noira|on|return|spawn|test|wait|while)\\b",
           "name": "keyword.control.noira"
         },
@@ -107,6 +148,11 @@
         },
         {
           "match": "\\b(?:abs|add|atan2|clamp|clear|cos|count|destroy|distance|every|floor|frame|held|hypot|lerp|max|min|overlap|pick|play|play_again|pressed|random|round|set|show|sign|sin|sqrt|stop)(?=\\s*\\()",
+          "name": "support.function.noira"
+        },
+        {
+          "comment": "The functions of programs",
+          "match": "\\b(?:args|bit_and|bit_or|embed|exists|exit|from_bytes|int|join|length|number|pop|print|print_error|push|read_file|run|shift_left|shift_right|slice|text|write_bytes|write_file)(?=\\s*\\()",
           "name": "support.function.noira"
         },
         { "match": "[a-z_]\\w*(?=\\s*\\()", "name": "entity.name.function.call.noira" },

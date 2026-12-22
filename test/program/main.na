@@ -1,0 +1,20 @@
+noira 1
+# Counts letters. It has nearly everything that only programs have.
+use words
+
+record Count word="" letters=0 share=0.5 long=false next:Count seen:[int]
+
+fn main()
+  let first: Count? = none
+  for word in ["kitten", "ox"]
+    first = Count(word=word, letters=length(word), next=first)
+  let at = first
+  while at
+    push(at.seen, bit_and(at.letters, 3))
+    at.long = at.letters > 4 and not (at.letters == 5)
+    if at.long
+      print(text(at.letters) + " letters: " + quoted(at.word))
+    at = at.next
+  if length(args()) > 9
+    print_error("too many\n")
+    exit(1)

@@ -2,7 +2,7 @@
   "name": "noira-vscode",
   "displayName": "Noira",
   "description": "VS Code extension for Noira, the AI-first game language made for NoirEngine. Syntax colors, error checking and one-click run.",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "publisher": "noirmoon",
   "license": "Apache-2.0",
   "repository": {
@@ -34,11 +34,11 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Games are only checked and run in folders you trust."
+      "description": "Noira files are only checked and run in folders you trust."
     },
     "virtualWorkspaces": {
       "supported": "limited",
-      "description": "Checking and running a game needs its files on this computer."
+      "description": "Checking and running needs the files on this computer."
     }
   },
   "contributes": {
@@ -80,7 +80,7 @@
       {
         "command": "noira.run",
         "category": "Noira",
-        "title": "Run Game",
+        "title": "Run",
         "icon": "$(play)",
         "enablement": "isWorkspaceTrusted"
       },

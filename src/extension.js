@@ -5,7 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const vscode = require('vscode');
 const { underline } = require('./mistakes');
-const { MAIN, find, check, isGame, playable, rulesIn } = require('./programs');
+const { isPart, isProgram, programOf } = require('./parts');
+const { MAIN, build, check, find, isGame, playable, rulesIn, takesPrograms } = require('./programs');
 
 const HELP = 'https://github.com/kynthesis/noira-vscode#install';
 
@@ -14,7 +15,9 @@ function activate(context) {
   const problems = vscode.languages.createDiagnosticCollection('noira');
   /** The number of the latest check of each file, so that a slow older one can't replace it. @type {Map<string, number>} */
   const latest = new Map();
-  /** The games that run now, by file. @type {Map<string, vscode.TaskExecution>} */
+  /** The files with underlined mistakes, by the game or program they belong to. @type {Map<string, vscode.Uri[]>} */
+  const underlined = new Map();
+  /** The games and programs that run now, by file. @type {Map<string, vscode.TaskExecution>} */
   const running = new Map();
   let told = false;
   let checks = 0;
@@ -29,8 +32,8 @@ function activate(context) {
   };
 
   /**
-   * Checks a saved file and underlines its mistakes.
-   * @param {string} file
+   * Checks a saved game or program and underlines its mistakes.
+   * @param {string} file  As {@link gameOf} gives it.
    * @returns {Promise<import('./mistakes').Mistake[] | undefined>}
    */
   const checkFile = async (file) => {
@@ -51,12 +54,14 @@ function activate(context) {
    * @param {import('./mistakes').Mistake[]} mistakes
    */
   const show = async (file, mistakes) => {
-    for (const [scene, uri] of /** @type {const} */ ([[false, vscode.Uri.file(file)], [true, sceneOf(file)]])) {
-      const here = mistakes.filter((m) => m.scene === scene);
-      if (!here.length) {
-        problems.delete(uri);
-        continue;
-      }
+    const names = [...new Set(mistakes.map((m) => m.file))];
+    const uris = names.map((name) => vscode.Uri.file(path.join(path.dirname(file), name)));
+    for (const uri of underlined.get(file) ?? []) {
+      if (!uris.some((other) => other.fsPath === uri.fsPath)) problems.delete(uri);
+    }
+    underlined.set(file, uris);
+    for (const [i, uri] of uris.entries()) {
+      const here = mistakes.filter((m) => m.file === names[i]);
       const document = await vscode.workspace.openTextDocument(uri);
       problems.set(uri, here.map((m) => {
         const line = Math.min(m.line, document.lineCount) - 1;
@@ -78,7 +83,7 @@ function activate(context) {
     if (answer === "Don't Show Again") context.globalState.update('quiet', true);
   };
 
-  /** The Noira file of the open editor, saved together with its scene. Says so if there is none. */
+  /** The game or program of the open editor, with all its files saved. Says so if there is none. */
   const currentFile = async () => {
     const document = vscode.window.activeTextEditor?.document;
     const file = document && gameOf(document);
@@ -92,13 +97,18 @@ function activate(context) {
     return file;
   };
 
-  const runGame = async () => {
+  const run = async () => {
     const file = await currentFile();
     if (!file) return;
+    if (isPart(file)) {
+      vscode.window.showErrorMessage(`No program in this folder uses ${path.basename(file)}. A program starts at \`fn main()\`.`);
+      return;
+    }
     const { noira, noir } = programs();
+    const once = isProgram(file);
     const window = noir && (await playable(noir, file));
-    const program = window ? noir : noira;
-    if (!program) {
+    let program = window ? noir : noira;
+    if (!program || (once && !(await takesPrograms(program)))) {
       if ((await vscode.window.showErrorMessage(missing(file, noir), 'How to Install')) === 'How to Install') openHelp();
       return;
     }
@@ -120,16 +130,30 @@ function activate(context) {
       old.terminate();
       await ended;
     }
+    if (once) {
+      const title = `Building ${path.basename(file)}`;
+      const show = { location: vscode.ProgressLocation.Window, title };
+      const built = await vscode.window.withProgress(show, () => build(program, file));
+      if (!built.program) {
+        vscode.window.showErrorMessage(built.trouble);
+        return;
+      }
+      program = built.program;
+    }
     // With no folder open, VS Code starts programs only in the home folder. So this uses full paths.
     const opened = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
-    const args = window ? ['run', '--scene', sceneOf(file).fsPath, '--result', resultFile('run')] : ['run', file];
-    const name = path.basename(path.dirname(file));
+    const [folder, name] = [path.dirname(file), path.basename(path.dirname(file))];
+    let [title, args] = [`${name} (no window)`, ['run', file]];
+    if (window) [title, args] = [name, ['run', '--scene', path.join(folder, 'main.scene'), '--result', resultFile('run')]];
+    if (once) [title, args] = [path.basename(file), []];
+    // A program looks for files such as `level.txt` where it runs, so that is its own folder when VS Code allows it.
+    const cwd = opened ? (once ? folder : opened.uri.fsPath) : os.homedir();
     const task = new vscode.Task(
       { type: 'noira', file },
       opened ?? vscode.TaskScope.Global,
-      window ? name : `${name} (no window)`,
+      title,
       'Noira',
-      new vscode.ProcessExecution(program, args, { cwd: opened?.uri.fsPath ?? os.homedir() }),
+      new vscode.ProcessExecution(program, args, { cwd }),
     );
     task.presentationOptions = { clear: true, focus: false, panel: vscode.TaskPanelKind.Dedicated };
     running.set(file, await vscode.tasks.executeTask(task));
@@ -151,15 +175,18 @@ function activate(context) {
 
   context.subscriptions.push(
     problems,
-    vscode.commands.registerCommand('noira.run', runGame),
+    vscode.commands.registerCommand('noira.run', run),
     vscode.commands.registerCommand('noira.check', checkGame),
     vscode.languages.registerColorProvider('noira', colors),
     vscode.workspace.onDidOpenTextDocument((d) => d.languageId === 'noira' && onChanged(d)),
     vscode.workspace.onDidSaveTextDocument(onChanged),
     vscode.workspace.onDidCloseTextDocument((d) => {
       if (d.languageId !== 'noira' || d.uri.scheme !== 'file') return;
-      latest.delete(d.uri.fsPath);
-      show(d.uri.fsPath, []);
+      const file = gameOf(d) ?? d.uri.fsPath;
+      // The mistakes of a program stay while another of its files is open.
+      if (vscode.workspace.textDocuments.some((other) => other !== d && other.languageId === 'noira' && gameOf(other) === file)) return;
+      latest.delete(file);
+      show(file, []);
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => checkOpen()),
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('noira') && checkOpen()),
@@ -190,13 +217,14 @@ const colors = {
 };
 
 /**
- * The Noira file that a document belongs to: itself, or the one next to a scene.
+ * The game or program that a document belongs to, by its Noira file: the document itself, the program that uses it, or
+ * the rules next to a scene.
  * @param {vscode.TextDocument} document
  * @returns {string | undefined}
  */
 function gameOf(document) {
   if (document.uri.scheme !== 'file') return undefined;
-  if (document.languageId === 'noira') return document.uri.fsPath;
+  if (document.languageId === 'noira') return programOf(document.uri.fsPath) ?? document.uri.fsPath;
   if (path.basename(document.uri.fsPath) !== 'main.scene') return undefined;
   return rulesIn(path.dirname(document.uri.fsPath));
 }
@@ -207,14 +235,10 @@ function gameOf(document) {
  * @param {string | undefined} noir  NoirEngine, if it's installed but can't take this file.
  */
 function missing(file, noir) {
+  if (isProgram(file)) return 'A file with `fn main()` is a program, not a game. It needs Noira 0.0.31 or newer. NoirEngine only plays games.';
   if (!noir) return 'Install NoirEngine to check games and run them in a window, or Noira to do it without one.';
   if (isGame(file)) return `Your NoirEngine is too old to read ${path.basename(file)}. Update it, or install Noira too.`;
   return `NoirEngine only takes a ${MAIN.join(', ').replace(/, (?=[^,]*$)/, ' or ')} with a main.scene next to it. Install Noira for other files.`;
-}
-
-/** @param {string} file */
-function sceneOf(file) {
-  return vscode.Uri.file(path.join(path.dirname(file), 'main.scene'));
 }
 
 function openHelp() {

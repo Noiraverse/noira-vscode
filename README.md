@@ -3,10 +3,10 @@
 VS Code extension for [Noira](https://github.com/kynthesis/Noira), the AI-first game language made for [NoirEngine](https://github.com/kynthesis/NoirEngine).
 
 - Works with `.na` files, and with the longer endings `.noi` and `.noira`.
-- Colors for the whole language, and a swatch next to each color such as `#4cb05a`.
-- Two-space indentation. A new line after `if`, `for`, `spawn` and the like is indented for you, and blocks fold.
-- Mistakes are underlined when you open or save a file, in `main.scene` too.
-- The play button at the top right, or F5, saves the game and runs it. If it has mistakes, they are listed instead.
+- Colors for the whole language, for games and for programs with `fn main()`, and a swatch next to each color such as `#4cb05a`.
+- Two-space indentation. A new line after `if`, `for`, `while`, `spawn` and the like is indented for you, and blocks fold.
+- Mistakes are underlined when you open or save a file, in `main.scene` and the files a program uses too.
+- The play button at the top right, or F5, saves the game or program and runs it. If it has mistakes, they are listed instead.
 - The Noira cat as the icon of Noira files, if your icon theme has none for them.
 
 ## Install
@@ -28,6 +28,12 @@ cargo install noira
 ```
 
 If you have both, the extension uses NoirEngine for a `main.na`, `main.noi` or `main.noira` with a `main.scene` next to it, and Noira for any other file. If a folder has more than one of the three, NoirEngine plays the first in that order. The extension also uses Noira when your NoirEngine is too old to read the file. `noira check` doesn't know all of NoirEngine's components yet. When a file uses one of the others, you get a hint instead of wrong errors.
+
+## Programs
+
+A file with `fn main()` is a program that runs once, not a game. Programs need `noira` 0.0.31 or newer. To update it, run `cargo install noira` again. NoirEngine only plays games.
+
+The play button builds the program with `noira build` and runs it in the terminal. The build goes in a `build` folder next to your file, so you may want to add that folder to your `.gitignore`. You can also press play in a file that the program takes in with `use`.
 
 ## While a game runs
 
@@ -52,7 +58,7 @@ npm test
 npm run package
 ```
 
-`samples` has three small games: `lamp` (`main.na`), `stars` (`main.noi`) and `tag` (`main.noira`). Open one to see the colors, or press play to try it. `lamp` uses nearly all of the language.
+`samples` has three small games: `lamp` (`main.na`), `stars` (`main.noi`) and `tag` (`main.noira`). Open one to see the colors, or press play to try it. `lamp` uses nearly everything that games have. `test/program` is a small program with nearly everything that only programs have.
 
 The tests that check real games are skipped when `noira` or `noir` isn't installed. `npm run package` makes the `.vsix` file.
 

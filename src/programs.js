@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { readMistakes, withoutEngineParts } = require('./mistakes');
+const { filesOf, isPart, isProgram } = require('./parts');
 
 /** The names a game's rules can have. If a folder has more than one, NoirEngine plays the first of them. */
 const MAIN = ['main.na', 'main.noi', 'main.noira'];
@@ -19,10 +20,14 @@ const MAIN = ['main.na', 'main.noi', 'main.noira'];
  */
 function find(name, chosen) {
   if (chosen) return isFile(chosen) ? chosen : undefined;
-  const cargo = process.env.CARGO_HOME || path.join(os.homedir(), '.cargo');
-  const folders = [...(process.env.PATH ?? '').split(path.delimiter), path.join(cargo, 'bin')];
+  const folders = [...(process.env.PATH ?? '').split(path.delimiter), cargoFolder()];
   const file = process.platform === 'win32' ? `${name}.exe` : name;
   return folders.filter(path.isAbsolute).map((folder) => path.join(folder, file)).find(isFile);
+}
+
+/** Where Cargo puts programs. */
+function cargoFolder() {
+  return path.join(process.env.CARGO_HOME || path.join(os.homedir(), '.cargo'), 'bin');
 }
 
 /** @param {string} file */
@@ -31,7 +36,7 @@ function isFile(file) {
 }
 
 /**
- * Checks a saved game.
+ * Checks a saved game, or a program with every file it uses.
  * @param {string} noiraFile
  * @param {{ noira?: string, noir?: string }} programs
  * @param {string} resultFile  Where NoirEngine may write its result.
@@ -51,13 +56,21 @@ async function check(noiraFile, programs, resultFile) {
     } catch {
       // It stopped before it could write a result.
     }
-    return readMistakes(reason || output || "NoirEngine couldn't load this game.", file);
+    return readMistakes(reason || output || "NoirEngine couldn't load this game.", [file, 'main.scene']);
+  }
+  if (isPart(noiraFile)) {
+    const message = "No program in this folder uses this file, so it wasn't checked. A program starts at `fn main()`.";
+    return [{ file, line: 1, col: 0, message, hint: true }];
   }
   if (!programs.noira) return undefined;
+  const program = isProgram(noiraFile);
+  if (program && !(await takesPrograms(programs.noira))) return undefined;
   // shortcut: this reads the text for people, use `check --json` once Noira has it.
   const { code, output } = await start(programs.noira, ['check', file], folder);
   if (code === 0) return [];
-  return withoutEngineParts(readMistakes(output || "`noira check` couldn't read this game.", file));
+  const text = output || "`noira check` couldn't read this file.";
+  if (program) return readMistakes(text, filesOf(noiraFile).map((used) => path.basename(used)));
+  return withoutEngineParts(readMistakes(text, [file, 'main.scene']));
 }
 
 /**
@@ -75,7 +88,7 @@ function rulesIn(folder) {
  */
 function isGame(noiraFile) {
   const folder = path.dirname(noiraFile);
-  return rulesIn(folder) === noiraFile && isFile(path.join(folder, 'main.scene'));
+  return rulesIn(folder) === noiraFile && isFile(path.join(folder, 'main.scene')) && !isProgram(noiraFile);
 }
 
 /**
@@ -87,25 +100,22 @@ async function playable(noir, noiraFile) {
   return isGame(noiraFile) && reads(noir, path.basename(noiraFile));
 }
 
-/** What {@link reads} found, by program, its date and the file name. @type {Map<string, Promise<boolean>>} */
+/** What {@link ask} found out, by program, its date and the question. @type {Map<string, Promise<boolean>>} */
 const known = new Map();
 
 /**
- * Whether a build of NoirEngine reads rules from a file with this name. An older one plays the scene without them and
- * reports no mistakes, so this gives it a file that is wrong and sees if it complains.
- * @param {string} noir
- * @param {string} name
+ * Finds out once what a build of a program can do, by trying it in an empty folder.
+ * @param {string} program
+ * @param {string} question
+ * @param {(folder: string) => Promise<boolean>} attempt
  * @returns {Promise<boolean>}
  */
-function reads(noir, name) {
-  const key = `${noir}|${fs.statSync(noir).mtimeMs}|${name}`;
+function ask(program, question, attempt) {
+  const key = `${program}|${fs.statSync(program).mtimeMs}|${question}`;
   const test = async () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira-'));
     try {
-      fs.writeFileSync(path.join(folder, 'main.scene'), 'noir-scene 1\n');
-      fs.writeFileSync(path.join(folder, name), 'not noira\n');
-      const args = ['run', '--headless', '--frames', '0', '--scene', 'main.scene', '--result', 'result.json'];
-      return (await start(noir, args, folder)).code !== 0;
+      return await attempt(folder);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
@@ -116,20 +126,64 @@ function reads(noir, name) {
 }
 
 /**
+ * Whether a build of NoirEngine reads rules from a file with this name. An older one plays the scene without them and
+ * reports no mistakes, so this gives it a file that is wrong and sees if it complains.
+ * @param {string} noir
+ * @param {string} name
+ * @returns {Promise<boolean>}
+ */
+function reads(noir, name) {
+  return ask(noir, name, async (folder) => {
+    fs.writeFileSync(path.join(folder, 'main.scene'), 'noir-scene 1\n');
+    fs.writeFileSync(path.join(folder, name), 'not noira\n');
+    const args = ['run', '--headless', '--frames', '0', '--scene', 'main.scene', '--result', 'result.json'];
+    return (await start(noir, args, folder)).code !== 0;
+  });
+}
+
+/**
+ * Whether a build of Noira takes programs. One before 0.0.31 reads them as games and finds mistakes that aren't there.
+ * @param {string} noira
+ * @returns {Promise<boolean>}
+ */
+function takesPrograms(noira) {
+  return ask(noira, 'program', async (folder) => {
+    fs.writeFileSync(path.join(folder, 'main.noira'), 'noira 1\nfn main()\n  exit(0)\n');
+    return (await start(noira, ['check', 'main.noira'], folder)).code === 0;
+  });
+}
+
+/**
+ * Builds a program with `noira build`, which puts it in a `build` folder next to the file.
+ * @param {string} noira
+ * @param {string} noiraFile
+ * @returns {Promise<{ program?: string, trouble?: string }>}  Where the program is, or why there is none.
+ */
+async function build(noira, noiraFile) {
+  const { code, output, printed } = await start(noira, ['build', noiraFile], path.dirname(noiraFile), 300_000);
+  if (code !== 0) return { trouble: output.trim() || "`noira build` couldn't build this program." };
+  return { program: printed.trim().split(/\r?\n/).at(-1) };
+}
+
+/**
  * @param {string} program
  * @param {string[]} args
  * @param {string} cwd
- * @returns {Promise<{ code: number, output: string }>}
+ * @param {number} [timeout]  In milliseconds.
+ * @returns {Promise<{ code: number, output: string, printed: string }>}  `output` is what it wrote to stderr.
  */
-function start(program, args, cwd) {
+function start(program, args, cwd, timeout = 20_000) {
+  // `noira build` starts Cargo, which VS Code can miss in PATH too.
+  const env = { ...process.env, PATH: [process.env.PATH ?? '', cargoFolder()].join(path.delimiter) };
   return new Promise((resolve) => {
-    execFile(program, args, { cwd, timeout: 20_000, windowsHide: true }, (error, _, stderr) => {
-      if (!error) resolve({ code: 0, output: stderr });
-      else if (error.killed) resolve({ code: 1, output: `${path.basename(program)} took too long to check this game.` });
-      else if (typeof error.code === 'number') resolve({ code: error.code, output: stderr });
-      else resolve({ code: 1, output: `${path.basename(program)} didn't start: ${error.message}` });
+    execFile(program, args, { cwd, timeout, windowsHide: true, env }, (error, printed, stderr) => {
+      const name = path.basename(program);
+      if (!error) resolve({ code: 0, output: stderr, printed });
+      else if (error.killed) resolve({ code: 1, output: `${name} took too long.`, printed });
+      else if (typeof error.code === 'number') resolve({ code: error.code, output: stderr, printed });
+      else resolve({ code: 1, output: `${name} didn't start: ${error.message}`, printed });
     });
   });
 }
 
-module.exports = { MAIN, find, check, isGame, playable, rulesIn };
+module.exports = { MAIN, build, check, find, isGame, playable, rulesIn, takesPrograms };
