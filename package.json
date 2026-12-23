@@ -2,7 +2,7 @@
   "name": "noira-vscode",
   "displayName": "Noira",
   "description": "VS Code extension for Noira, an AI-first, general-purpose programming language. Syntax colors, error checking and one-click run, also for games in NoirEngine.",
-  "version": "0.0.17",
+  "version": "0.0.21",
   "publisher": "noirmoon",
   "license": "Apache-2.0",
   "repository": {
