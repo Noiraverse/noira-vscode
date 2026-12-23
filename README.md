@@ -1,6 +1,6 @@
 # Noira for VS Code
 
-VS Code extension for [Noira](https://github.com/kynthesis/Noira), the AI-first game language made for [NoirEngine](https://github.com/kynthesis/NoirEngine).
+VS Code extension for [Noira](https://github.com/Noiraverse/Noira), the AI-first game language made for [NoirEngine](https://github.com/Noiraverse/NoirEngine).
 
 - Works with `.na` files, and with the longer endings `.noi` and `.noira`.
 - Colors for the whole language, for games and for programs with `fn main()`, and a swatch next to each color such as `#4cb05a`.
@@ -19,9 +19,9 @@ code --install-extension noirmoon.noira-vscode
 
 Colors work right away. To check and run games, install at least one of these.
 
-**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program. It needs [Rust](https://rustup.rs).
+**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Its [quick start](https://github.com/Noiraverse/NoirEngine#quick-start) shows how to install the `noir` program. It needs [Rust](https://rustup.rs).
 
-**Noira** alone checks files, and runs a game without a window. It needs nothing else. Download the file for your system from the [latest release](https://github.com/kynthesis/Noira/releases/latest):
+**Noira** alone checks files, and runs a game without a window. It needs nothing else. Download the file for your system from the [latest release](https://github.com/Noiraverse/Noira/releases/latest):
 
 - **Windows:** `noira.exe`
 - **Linux:** `noira`, or `noira-linux-arm` for ARM processors
@@ -74,4 +74,4 @@ If the extension is useful to you, you can [sponsor its development on GitHub](h
 
 ## License
 
-[Apache 2.0](https://github.com/kynthesis/noira-vscode/blob/main/LICENSE)
+[Apache 2.0](https://github.com/Noiraverse/noira-vscode/blob/main/LICENSE)
