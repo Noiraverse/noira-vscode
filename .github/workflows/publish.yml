@@ -29,18 +29,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # The tests check real games with it. The ones that need NoirEngine are skipped here.
-      - name: Get the latest Noira
+      # The tests check real programs with Noira, and real games with NoirEngine.
+      - name: Get the latest Noira and NoirEngine
         shell: bash
         run: |
-          mkdir "$RUNNER_TEMP/noira"
-          cd "$RUNNER_TEMP/noira"
-          curl -fsSL --retry 3 -O "https://github.com/Noiraverse/Noira/releases/latest/download/$FILE"
-          chmod +x "$FILE"
-          "./$FILE" version
-          echo "$RUNNER_TEMP/noira" >> "$GITHUB_PATH"
-        env:
-          FILE: ${{ runner.os == 'Windows' && 'noira.exe' || 'noira' }}
+          mkdir "$RUNNER_TEMP/programs"
+          cd "$RUNNER_TEMP/programs"
+          curl -fsSL --retry 3 -O https://github.com/Noiraverse/Noira/releases/latest/download/noira.exe
+          curl -fsSL --retry 3 -O https://github.com/Noiraverse/NoirEngine/releases/latest/download/noir.exe
+          ./noira.exe version
+          ./noir.exe --version
+          echo "$RUNNER_TEMP/programs" >> "$GITHUB_PATH"
       - run: npm ci --ignore-scripts
       - run: npm test
 

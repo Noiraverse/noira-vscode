@@ -6,7 +6,7 @@ const path = require('node:path');
 const vscode = require('vscode');
 const { underline } = require('./mistakes');
 const { firstOf, isForOthers, isLonePart, isProgram } = require('./parts');
-const { MAIN, build, check, find, isGame, playable, rulesIn, takes } = require('./programs');
+const { NEEDS, build, check, find, isGame, playsGames, rulesIn, takesPrograms } = require('./programs');
 
 const HELP = 'https://github.com/Noiraverse/noira-vscode#install';
 
@@ -23,8 +23,8 @@ function activate(context) {
   let checks = 0;
 
   fs.mkdirSync(context.globalStorageUri.fsPath, { recursive: true });
-  /** @param {string} name */
-  const resultFile = (name) => path.join(context.globalStorageUri.fsPath, `${name}-${process.pid}.json`);
+  // NoirEngine would write this next to the game.
+  const resultFile = path.join(context.globalStorageUri.fsPath, `run-${process.pid}.json`);
 
   const programs = () => {
     const settings = vscode.workspace.getConfiguration('noira');
@@ -39,10 +39,8 @@ function activate(context) {
   const checkFile = async (file) => {
     const turn = ++checks;
     latest.set(file, turn);
-    const result = resultFile(`check-${turn}`);
     const found = programs();
-    const mistakes = await check(file, found, result);
-    fs.rmSync(result, { force: true });
+    const mistakes = await check(file, found);
     if (latest.get(file) !== turn) return mistakes;
     await show(file, mistakes ?? []);
     if (!mistakes) tellOnce(`${missing(file, found)} Until then, mistakes in this file won't be underlined.`);
@@ -109,11 +107,14 @@ function activate(context) {
       vscode.window.showErrorMessage(text);
       return;
     }
-    const { noira, noir } = programs();
     const once = isProgram(file);
-    const window = noir && (await playable(noir, file));
-    let program = window ? noir : noira;
-    if (!program || (!window && !(await takes(program, file)))) {
+    if (!once && !isGame(file)) {
+      vscode.window.showErrorMessage(NEEDS);
+      return;
+    }
+    const { noira, noir } = programs();
+    let program = once ? noira : noir;
+    if (!program || !(await (once ? takesPrograms : playsGames)(program))) {
       if ((await vscode.window.showErrorMessage(missing(file, programs()), 'How to Install')) === 'How to Install') openHelp();
       return;
     }
@@ -148,9 +149,9 @@ function activate(context) {
     // With no folder open, VS Code starts programs only in the home folder. So this uses full paths.
     const opened = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file));
     const [folder, name] = [path.dirname(file), path.basename(path.dirname(file))];
-    let [title, args] = [`${name} (no window)`, ['run', file]];
-    if (window) [title, args] = [name, ['run', '--scene', path.join(folder, 'main.scene'), '--result', resultFile('run')]];
-    if (once) [title, args] = [path.basename(file), []];
+    const [title, args] = once
+      ? [path.basename(file), []]
+      : [name, ['run', '--scene', path.join(folder, 'main.scene'), '--result', resultFile]];
     // A program looks for files such as `level.txt` where it runs, so that is its own folder when VS Code allows it.
     const cwd = opened ? (once ? folder : opened.uri.fsPath) : os.homedir();
     const task = new vscode.Task(
@@ -236,14 +237,12 @@ function gameOf(document) {
 /**
  * What to install when nothing can check or run a file.
  * @param {string} file
- * @param {{ noira?: string, noir?: string }} programs  The ones that are installed but can't take this file.
+ * @param {{ noira?: string, noir?: string }} programs  The ones that are installed.
  */
 function missing(file, { noira, noir }) {
-  if (isProgram(file)) return `${path.basename(file)} is a program, not a game. NoirEngine only plays games. Install Noira 0.1.0 or newer to check and run it.`;
-  if (noira) return `Your Noira is too old for ${path.basename(file)}. Install 0.1.36 or newer.`;
-  if (!noir) return 'Install NoirEngine to check games and run them in a window, or Noira to do it without one.';
-  if (isGame(file)) return `Your NoirEngine is too old for ${path.basename(file)}. Update it, or install Noira too.`;
-  return `NoirEngine only takes a ${MAIN.join(', ').replace(/, (?=[^,]*$)/, ' or ')} with a main.scene next to it. Install Noira for other files.`;
+  const name = path.basename(file);
+  if (isProgram(file)) return noira ? `Your Noira is too old for ${name}. Update it.` : `Install Noira to check and run ${name}.`;
+  return noir ? `Your NoirEngine is too old for ${name}. Update it to 0.0.219 or newer.` : `${name} is a game. Install NoirEngine to check and play it.`;
 }
 
 function openHelp() {

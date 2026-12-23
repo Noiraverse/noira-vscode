@@ -1,14 +1,6 @@
 // Reads the mistakes that `noira` and `noir` report. Nothing here needs VS Code, so the tests can run it alone.
 'use strict';
 
-// shortcut: `noira check` knows only a few of NoirEngine's components, and these are the others.
-// Remove the list once it knows them all.
-const ENGINE_ONLY = new Set(
-  ('Angle Layer Anchor Button Slider List Camera2d Light2d Lighting2d Tilemap Image Animation Emitter Transform ' +
-    'Scale Mesh Camera3d Sun Light Lod Sky Post Orbit FirstPerson Skeleton TouchButton TouchPad Parent Keep Body ' +
-    'Collider HitSound Collider3d Velocity3d Joint Joint3d Walker Bouncer Paddle Scorer Seek').split(' '),
-);
-
 /**
  * @typedef {object} Mistake
  * @property {string} file    The name of the file it is in, without its folder.
@@ -49,25 +41,6 @@ function readMistakes(text, files) {
 }
 
 /**
- * `noira check` calls a NoirEngine component it doesn't know a mistake, and then can't judge the lines that use it.
- * So when that happens, this leaves one hint in place of all of them.
- * @param {Mistake[]} mistakes
- * @returns {Mistake[]}
- */
-function withoutEngineParts(mistakes) {
-  for (const m of mistakes) {
-    const name = /(?:no component|has no field|has a field) `(\w+)`/.exec(m.message)?.[1];
-    if (name && ENGINE_ONLY.has(name)) {
-      const message =
-        `\`${name}\` belongs to NoirEngine, and \`noira check\` doesn't know it yet, so this file wasn't checked. ` +
-        "Install NoirEngine's `noir` program to check it.";
-      return [{ ...m, message, hint: true }];
-    }
-  }
-  return mistakes;
-}
-
-/**
  * The part of a line to underline, as positions in a JavaScript string.
  * @param {string} line
  * @param {number} col  As in {@link Mistake}.
@@ -84,4 +57,4 @@ function underline(line, col) {
   return [start, start + (token ? token[0].length : 1)];
 }
 
-module.exports = { readMistakes, withoutEngineParts, underline };
+module.exports = { readMistakes, underline };

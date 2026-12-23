@@ -2,7 +2,7 @@
 
 const assert = require('node:assert');
 const { test } = require('node:test');
-const { readMistakes, underline, withoutEngineParts } = require('../src/mistakes');
+const { readMistakes, underline } = require('../src/mistakes');
 
 const FILES = ['main.noira', 'main.scene'];
 const under = (line, col) => line.slice(...underline(line, col));
@@ -42,14 +42,6 @@ test('keeps what has no place', () => {
   assert.deepEqual(readMistakes('something new\nand more', FILES), [
     { file: 'main.noira', line: 1, col: 0, message: 'something new\nand more' },
   ]);
-});
-
-test('one hint stands in for mistakes about parts of NoirEngine', () => {
-  const unknown = readMistakes('main.noira:5:12: there is no component `Body`.\nmain.noira:6:7: other', FILES);
-  const [hint, ...rest] = withoutEngineParts(unknown);
-  assert.ok(hint.hint && hint.line === 5 && !rest.length);
-  const typo = readMistakes('main.noira:5:12: there is no component `Bodi`.', FILES);
-  assert.deepEqual(withoutEngineParts(typo), typo);
 });
 
 test('underlines a whole word, text or color', () => {

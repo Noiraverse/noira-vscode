@@ -89,19 +89,11 @@ function firstOf(file) {
 }
 
 /**
- * Whether a file that nothing uses may be a part of a program. Only programs have records, and they need types.
+ * Whether a file is only a part, and nothing here uses it. Neither NoirEngine nor Noira can run it then.
  * @param {string} file  As {@link firstOf} gives it.
  */
 function isLonePart(file) {
-  return /^(?:record|library) |^fn \w+\([^#\n]*(?::|->)/m.test(read(file)) && !isFirst(file);
+  return !isFirst(file);
 }
 
-/**
- * Whether a game needs Noira 0.1.36: it has more than one file, begins with `noira 2` or says types in a function.
- * @param {string} first
- */
-function isNewGame(first) {
-  return /^(?:use |noira +2\b|fn \w+\([^#\n]*(?::|->))/m.test(read(first)) && !isProgram(first);
-}
-
-module.exports = { filesOf, firstOf, isForOthers, isLonePart, isNewGame, isProgram };
+module.exports = { filesOf, firstOf, isForOthers, isLonePart, isProgram };
