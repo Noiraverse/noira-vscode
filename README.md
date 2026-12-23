@@ -17,21 +17,25 @@ Search for **Noira** in the Extensions view of VS Code, or run this:
 code --install-extension noirmoon.noira-vscode
 ```
 
-Colors work right away. To check and run games, install at least one of these. Both need [Rust](https://rustup.rs).
+Colors work right away. To check and run games, install at least one of these.
 
-**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program.
+**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Its [quick start](https://github.com/kynthesis/NoirEngine#quick-start) shows how to install the `noir` program. It needs [Rust](https://rustup.rs).
 
-**Noira** alone checks files, and runs a game without a window:
+**Noira** alone checks files, and runs a game without a window. It needs nothing else. Download the file for your system from the [latest release](https://github.com/kynthesis/Noira/releases/latest):
 
-```
-cargo install noira
-```
+- **Windows:** `noira.exe`
+- **Linux:** `noira`, or `noira-linux-arm` for ARM processors
+- **Mac:** `noira-mac` for Apple processors, or `noira-mac-intel`
+
+Put it in a folder on your `PATH` as `noira.exe` on Windows or `noira` elsewhere. Or leave it where it is and set its full path in `noira.noiraPath`. On Linux and Mac, run `chmod +x` on it first. Windows or macOS may warn you, because the files aren't signed. The release page explains how to open it on a Mac.
+
+If you installed Noira with Cargo before, run `cargo uninstall noira`, so that the extension doesn't find the old version first. Cargo only has versions up to 0.0.
 
 If you have both, the extension uses NoirEngine for a `main.na`, `main.noi` or `main.noira` with a `main.scene` next to it, and Noira for any other file. If a folder has more than one of the three, NoirEngine plays the first in that order. The extension also uses Noira when your NoirEngine is too old to read the file. `noira check` doesn't know all of NoirEngine's components yet. When a file uses one of the others, you get a hint instead of wrong errors.
 
 ## Programs
 
-A file with `fn main()` is a program that runs once, not a game. Programs need `noira` 0.0.31 or newer. To update it, run `cargo install noira` again. NoirEngine only plays games.
+A file with `fn main()` is a program that runs once, not a game. Programs need `noira`, best in version 0.1.0 or newer. NoirEngine only plays games.
 
 The play button builds the program with `noira build` and runs it in the terminal. The build goes in a `build` folder next to your file, so you may want to add that folder to your `.gitignore`. You can also press play in a file that the program takes in with `use`.
 

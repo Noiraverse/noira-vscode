@@ -152,7 +152,7 @@
         },
         {
           "comment": "The functions of programs",
-          "match": "\\b(?:args|bit_and|bit_or|embed|exists|exit|from_bytes|int|join|length|number|pop|print|print_error|push|read_file|run|shift_left|shift_right|slice|text|write_bytes|write_file)(?=\\s*\\()",
+          "match": "\\b(?:args|bit_and|bit_or|can_read|changed_at|clock|embed|exists|exit|exit_code|finished|from_bytes|int|join|kill|length|number|own_path|pop|print|print_error|push|read_file|run|shift_left|shift_right|sleep|slice|start|text|write_bytes|write_file)(?=\\s*\\()",
           "name": "support.function.noira"
         },
         { "match": "[a-z_]\\w*(?=\\s*\\()", "name": "entity.name.function.call.noira" },

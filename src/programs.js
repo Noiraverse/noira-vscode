@@ -173,7 +173,7 @@ async function build(noira, noiraFile) {
  * @returns {Promise<{ code: number, output: string, printed: string }>}  `output` is what it wrote to stderr.
  */
 function start(program, args, cwd, timeout = 20_000) {
-  // `noira build` starts Cargo, which VS Code can miss in PATH too.
+  // Before 0.1.0, `noira build` starts Cargo, which VS Code can miss in PATH too.
   const env = { ...process.env, PATH: [process.env.PATH ?? '', cargoFolder()].join(path.delimiter) };
   return new Promise((resolve) => {
     execFile(program, args, { cwd, timeout, windowsHide: true, env }, (error, printed, stderr) => {

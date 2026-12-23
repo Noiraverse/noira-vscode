@@ -235,7 +235,7 @@ function gameOf(document) {
  * @param {string | undefined} noir  NoirEngine, if it's installed but can't take this file.
  */
 function missing(file, noir) {
-  if (isProgram(file)) return 'A file with `fn main()` is a program, not a game. It needs Noira 0.0.31 or newer. NoirEngine only plays games.';
+  if (isProgram(file)) return 'A file with `fn main()` is a program, not a game. NoirEngine only plays games. Install Noira 0.1.0 or newer to check and run it.';
   if (!noir) return 'Install NoirEngine to check games and run them in a window, or Noira to do it without one.';
   if (isGame(file)) return `Your NoirEngine is too old to read ${path.basename(file)}. Update it, or install Noira too.`;
   return `NoirEngine only takes a ${MAIN.join(', ').replace(/, (?=[^,]*$)/, ' or ')} with a main.scene next to it. Install Noira for other files.`;

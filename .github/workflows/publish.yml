@@ -29,7 +29,17 @@ jobs:
         with:
           node-version: 24
       # The tests check real games with it. The ones that need NoirEngine are skipped here.
-      - run: cargo install noira --locked
+      - name: Get the latest Noira
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/noira"
+          cd "$RUNNER_TEMP/noira"
+          curl -fsSL --retry 3 -O "https://github.com/kynthesis/Noira/releases/latest/download/$FILE"
+          chmod +x "$FILE"
+          "./$FILE" version
+          echo "$RUNNER_TEMP/noira" >> "$GITHUB_PATH"
+        env:
+          FILE: ${{ runner.os == 'Windows' && 'noira.exe' || 'noira' }}
       - run: npm ci --ignore-scripts
       - run: npm test
 

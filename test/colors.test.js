@@ -124,6 +124,7 @@ test('programs', async () => {
     'text support.type',
   );
   await has('  let a: [Node] = none', 'a variable.other', 'Node entity.name.type', '= keyword.operator.assignment', 'none constant.language.none');
+  await has('  let id = start(own_path(), [], "", "")', 'start support.function', 'own_path support.function');
   await has('  while length(a) > b', 'while keyword.control', 'length support.function', 'b variable.other');
   await has('  push(a, Node(value=1, low = b == c))', 'push support.function', 'value variable.other.property', 'low variable.other.property', 'b variable.other');
 });
