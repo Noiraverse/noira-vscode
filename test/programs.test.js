@@ -7,12 +7,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { filesOf, isPart, isProgram, programOf } = require('../src/parts');
-const { MAIN, build, check, find, isGame, playable, takesPrograms } = require('../src/programs');
+const { filesOf, firstOf, isLonePart, isNewGame, isProgram } = require('../src/parts');
+const { MAIN, build, check, find, isGame, playable, takes } = require('../src/programs');
 
 const SAMPLES = path.join(__dirname, '../samples');
-/** A program in two files, with nearly everything that only programs have. */
+/** A program in two files, with much of what only programs have. */
 const PROGRAM = path.join(__dirname, 'program');
+/** A game with a file of its own and two libraries. */
+const GAME = path.join(__dirname, 'game');
 /** A sample game for each of the names. */
 const GAMES = { 'main.na': 'lamp', 'main.noi': 'stars', 'main.noira': 'tag' };
 const SCENE = 'noir-scene 1\n[player]\nPosition x=1 y=1\n';
@@ -49,7 +51,7 @@ test('checks and builds a program with the files it uses', { skip: !find('noira'
   t.after(() => fs.rmSync(folder, { recursive: true }));
   fs.cpSync(PROGRAM, folder, { recursive: true });
   const [file, used] = [path.join(folder, 'main.na'), path.join(folder, 'words.na')];
-  if (!(await takesPrograms(noira))) {
+  if (!(await takes(noira, file))) {
     assert.equal(await check(file, { noira }, ''), undefined);
     return t.skip('this build of noira is older than programs');
   }
@@ -67,12 +69,54 @@ test('checks and builds a program with the files it uses', { skip: !find('noira'
 test('finds out which files make a program', () => {
   const [main, words] = [path.join(PROGRAM, 'main.na'), path.join(PROGRAM, 'words.na')];
   const game = path.join(SAMPLES, 'lamp', 'main.na');
+  const lone = path.join(__dirname, 'nothing', 'words.na');
   assert.deepEqual(filesOf(main), [main, words]);
-  assert.equal(programOf(words), main);
-  assert.equal(programOf(game), undefined);
+  assert.equal(firstOf(words), main);
+  assert.equal(firstOf(game), game);
+  assert.equal(firstOf(lone), lone);
   assert.ok(isProgram(main) && !isProgram(words) && !isProgram(game));
-  assert.ok(isPart(words) && !isPart(main));
-  for (const [name, sample] of Object.entries(GAMES)) assert.ok(!isPart(path.join(SAMPLES, sample, name)));
+  assert.ok(isLonePart(words) && !isLonePart(main));
+  for (const [name, sample] of Object.entries(GAMES)) {
+    const file = path.join(SAMPLES, sample, name);
+    assert.ok(!isLonePart(file) && !isNewGame(file));
+  }
+});
+
+test('finds the files and libraries of a game', () => {
+  const files = ['main.na', 'hud.na', 'libraries/patrol.na', 'libraries/noice/noice.na', 'libraries/noice/pixel.na'];
+  const paths = files.map((name) => path.join(GAME, name));
+  assert.deepEqual(filesOf(paths[0]), paths);
+  for (const file of paths) assert.equal(firstOf(file), paths[0]);
+  assert.ok(isGame(paths[0]) && isNewGame(paths[0]));
+});
+
+for (const name of /** @type {const} */ (['noira', 'noir'])) {
+  const program = find(name, '');
+  test(`${name} checks a game with libraries`, { skip: !program && `${name} isn't installed` }, async (t) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira tést '));
+    t.after(() => fs.rmSync(folder, { recursive: true }));
+    fs.cpSync(GAME, folder, { recursive: true });
+    const file = path.join(folder, 'main.na');
+    const run = () => check(file, { [name]: program }, path.join(folder, 'result.json'));
+    const found = await run();
+    if (!found) return t.skip(`this build of ${name} is older than libraries`);
+    assert.deepEqual(found, []);
+
+    fs.appendFileSync(path.join(folder, 'libraries/patrol.na'), '  let a = zz\n');
+    fs.appendFileSync(path.join(folder, 'libraries/noice/pixel.na'), '\nfn odd() -> number\n  return zz\n');
+    const places = (await run()).map((m) => [m.file, m.line, m.col]);
+    assert.deepEqual(places.sort(), [['libraries/noice/pixel.na', 6, 10], ['libraries/patrol.na', 6, 11]]);
+  });
+}
+
+test('a part of a program that nothing uses gives a hint', { skip: !find('noira', '') && "noira isn't installed" }, async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira-test-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const file = path.join(folder, 'part.na');
+  fs.writeFileSync(file, 'noira 1\nrecord Node value=0\n\nfn next(n: Node) -> int\n  return n.value + 1\n');
+  const found = await check(file, { noira: find('noira', '') }, '');
+  if (!found) return t.skip('this build of noira is older than programs with parts');
+  assert.ok(found.length === 1 && found[0].hint, JSON.stringify(found));
 });
 
 test('the first of main.na, main.noi and main.noira is the game', (t) => {

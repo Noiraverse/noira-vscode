@@ -129,6 +129,29 @@ test('programs', async () => {
   await has('  push(a, Node(value=1, low = b == c))', 'push support.function', 'value variable.other.property', 'low variable.other.property', 'b variable.other');
 });
 
+test('libraries and memory', async () => {
+  await has('library "SDL3.dll"', 'library keyword.control', '"SDL3.dll" string.quoted.double');
+  await has(
+    '  fn sdl_init(what: int32, to: bytes) -> bool = "SDL_Init"',
+    'fn storage.type.function',
+    'sdl_init entity.name.function',
+    'int32 support.type',
+    'bytes support.type',
+    '"SDL_Init" string.quoted.double',
+  );
+  await has('fn add(m: Manager, take job: Job)', 'take keyword.control', 'job variable.parameter');
+  await has('  for take job in m.jobs', 'take keyword.control', 'job variable.other', 'in keyword.control');
+  await has('  let last = take ui.last', 'take keyword.control', 'ui variable.other');
+  await has('  if take and copy(job) == 1', 'take variable.other', 'copy support.function');
+  await has(
+    '  let body: physics.Body? = physics.load("a")',
+    'physics entity.name.namespace',
+    'Body entity.name.type',
+    '? keyword.operator.optional',
+    'load entity.name.function.call',
+  );
+});
+
 test('text with a \\ in it', async () => {
   await has('  print("a\\n\\"b\\\\" + c)', '\\n constant.character.escape', '\\" constant.character.escape', '\\\\ constant.character.escape', 'c variable.other');
   await has('  show(banner, "C:\\")', '"C:\\" string.quoted.double', 'banner variable.other');
@@ -136,7 +159,8 @@ test('text with a \\ in it', async () => {
 
 const samples = ['lamp/main.na', 'stars/main.noi', 'tag/main.noira'].map((name) => path.join(__dirname, '../samples', name));
 const program = ['main.na', 'words.na'].map((name) => path.join(__dirname, 'program', name));
-for (const file of [...samples, ...program]) {
+const game = ['main.na', 'hud.na', 'libraries/patrol.na', 'libraries/noice/noice.na'].map((name) => path.join(__dirname, 'game', name));
+for (const file of [...samples, ...program, ...game]) {
   test(`nothing in ${path.relative(path.join(__dirname, '..'), file)} is left without a color or marked as wrong`, async () => {
     const source = fs.readFileSync(file, 'utf8');
     const odd = (await colors(source)).filter((c) => / (source|invalid.*)$/.test(c) && !/^[(),[\]]+ /.test(c));

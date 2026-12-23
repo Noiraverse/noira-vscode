@@ -1,0 +1,5 @@
+noira 2
+use noice
+
+fn tell(points: number)
+  set(score, noice.doubled(points))

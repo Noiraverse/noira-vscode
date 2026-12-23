@@ -51,7 +51,12 @@
       }
     },
     {
-      "begin": "^(fn)\\s+([A-Za-z_]\\w*)\\s*(\\()",
+      "comment": "library \"SDL3.dll\". The functions under it are indented",
+      "match": "^(library)(?=\\s+\")",
+      "name": "keyword.control.noira"
+    },
+    {
+      "begin": "^\\s*(fn)\\s+([A-Za-z_]\\w*)\\s*(\\()",
       "beginCaptures": {
         "1": { "name": "storage.type.function.noira" },
         "2": { "name": "entity.name.function.noira" },
@@ -61,6 +66,7 @@
       "endCaptures": { "0": { "name": "punctuation.definition.parameters.noira" } },
       "patterns": [
         { "include": "#type" },
+        { "include": "#take" },
         { "match": "[A-Za-z_]\\w*", "name": "variable.parameter.noira" },
         { "match": ",", "name": "punctuation.separator.noira" }
       ]
@@ -78,16 +84,28 @@
         "2": { "name": "keyword.operator.assignment.noira" }
       }
     },
+    "take": {
+      "comment": "take job. On its own, it is a name like any other",
+      "match": "\\btake(?=\\s+(?!(?:and|or|in)\\b)[A-Za-z_])",
+      "name": "keyword.control.noira"
+    },
     "type": {
-      "comment": "Only programs write types: `: [int]`, `: Node?`, `-> text`. Games have them after a component's field.",
+      "comment": "`: [int]`, `: Node?`, `: physics.Body?`, `-> text`, and a component's `every:whole`",
       "begin": "(:)|(->)",
       "beginCaptures": {
         "1": { "name": "punctuation.separator.noira" },
         "2": { "name": "keyword.operator.arrow.noira" }
       },
-      "end": "(?<=[\\w\\]?])(?![\\w\\]?])|(?=[^\\s\\w\\[\\]?])|$",
+      "end": "(?<=[\\w\\]?])(?![\\w\\]?.])|(?=[^\\s\\w\\[\\]?.])|$",
       "patterns": [
-        { "match": "\\b(?:bool|int|number|text|whole)\\b", "name": "support.type.noira" },
+        {
+          "match": "([A-Za-z_]\\w*)(\\.)(?=[A-Za-z_])",
+          "captures": {
+            "1": { "name": "entity.name.namespace.noira" },
+            "2": { "name": "punctuation.accessor.noira" }
+          }
+        },
+        { "match": "\\b(?:bool|bytes|int|int32|number|text|whole)\\b", "name": "support.type.noira" },
         { "match": "[A-Za-z_]\\w*", "name": "entity.name.type.noira" },
         { "match": "\\?", "name": "keyword.operator.optional.noira" }
       ]
@@ -123,6 +141,14 @@
         { "match": "#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})(?![0-9A-Za-z])", "name": "constant.other.color.noira" },
         { "match": "#[0-9A-Za-z]*", "name": "invalid.illegal.color.noira" },
         {
+          "comment": "A function of a library: physics.load()",
+          "match": "(?<!\\.)(\\.)([a-z_]\\w*)(?=\\s*\\()",
+          "captures": {
+            "1": { "name": "punctuation.accessor.noira" },
+            "2": { "name": "entity.name.function.call.noira" }
+          }
+        },
+        {
           "comment": "After a dot, a word is always a field, or a component as in enemy.Enemy.hp",
           "match": "(?<!\\.)(\\.)(?:([A-Z]\\w*)|([a-z_]\\w*))",
           "captures": {
@@ -133,6 +159,7 @@
         },
         { "match": "\\b\\d+(?:\\.\\d+)?", "name": "constant.numeric.noira" },
         { "match": "\\b(?:true|false)\\b", "name": "constant.language.boolean.noira" },
+        { "include": "#take" },
         { "match": "\\bnone\\b", "name": "constant.language.none.noira" },
         { "match": "\\blet\\b", "name": "storage.type.noira" },
         { "match": "\\b(?:and|or|not)\\b", "name": "keyword.operator.logical.noira" },
@@ -152,7 +179,7 @@
         },
         {
           "comment": "The functions of programs",
-          "match": "\\b(?:args|bit_and|bit_or|can_read|changed_at|clock|embed|exists|exit|exit_code|finished|from_bytes|int|join|kill|length|number|own_path|pop|print|print_error|push|read_file|run|shift_left|shift_right|sleep|slice|start|text|write_bytes|write_file)(?=\\s*\\()",
+          "match": "\\b(?:args|bit_and|bit_or|bytes|can_read|changed_at|clock|copy|create_folder|delete_file|embed|environment|exists|exit|exit_code|finished|from_bytes|get_byte|get_int32|get_number|get_text|int|join|kill|length|number|own_path|pop|print|print_error|push|put_byte|put_int32|put_number|read_file|run|shift_left|shift_right|sleep|slice|start|start_alone|text|write_bytes|write_file)(?=\\s*\\()",
           "name": "support.function.noira"
         },
         { "match": "[a-z_]\\w*(?=\\s*\\()", "name": "entity.name.function.call.noira" },

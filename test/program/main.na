@@ -1,5 +1,5 @@
 noira 1
-# Counts letters. It has nearly everything that only programs have.
+# Counts letters. It has much of what only programs have.
 use words
 
 record Count word="" letters=0 share=0.5 long=false next:Count seen:[int]

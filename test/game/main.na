@@ -1,0 +1,9 @@
+noira 2
+# A game with a file of its own and two libraries.
+use hud
+use patrol
+
+on tick
+  for enemy in all Patrol
+    patrol.turn(enemy)
+  tell(1.5)

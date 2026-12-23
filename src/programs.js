@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { readMistakes, withoutEngineParts } = require('./mistakes');
-const { filesOf, isPart, isProgram } = require('./parts');
+const { filesOf, isLonePart, isNewGame, isProgram } = require('./parts');
 
 /** The names a game's rules can have. If a folder has more than one, NoirEngine plays the first of them. */
 const MAIN = ['main.na', 'main.noi', 'main.noira'];
@@ -37,13 +37,15 @@ function isFile(file) {
 
 /**
  * Checks a saved game, or a program with every file it uses.
- * @param {string} noiraFile
+ * @param {string} noiraFile  Its first file.
  * @param {{ noira?: string, noir?: string }} programs
  * @param {string} resultFile  Where NoirEngine may write its result.
  * @returns {Promise<import('./mistakes').Mistake[] | undefined>}  Nothing when no program can check it.
  */
 async function check(noiraFile, programs, resultFile) {
   const [folder, file] = [path.dirname(noiraFile), path.basename(noiraFile)];
+  // The way Noira writes them, also on Windows.
+  const files = filesOf(noiraFile).map((used) => path.relative(folder, used).replaceAll('\\', '/'));
   if (programs.noir && (await playable(programs.noir, noiraFile))) {
     // No frames: this loads the game and stops. It knows all of NoirEngine's components, which `noira check` doesn't.
     fs.rmSync(resultFile, { force: true });
@@ -56,21 +58,19 @@ async function check(noiraFile, programs, resultFile) {
     } catch {
       // It stopped before it could write a result.
     }
-    return readMistakes(reason || output || "NoirEngine couldn't load this game.", [file, 'main.scene']);
+    return readMistakes(reason || output || "NoirEngine couldn't load this game.", [...files, 'main.scene']);
   }
-  if (isPart(noiraFile)) {
-    const message = "No program in this folder uses this file, so it wasn't checked. A program starts at `fn main()`.";
-    return [{ file, line: 1, col: 0, message, hint: true }];
-  }
-  if (!programs.noira) return undefined;
-  const program = isProgram(noiraFile);
-  if (program && !(await takesPrograms(programs.noira))) return undefined;
+  if (!programs.noira || !(await takes(programs.noira, noiraFile))) return undefined;
   // shortcut: this reads the text for people, use `check --json` once Noira has it.
   const { code, output } = await start(programs.noira, ['check', file], folder);
   if (code === 0) return [];
-  const text = output || "`noira check` couldn't read this file.";
-  if (program) return readMistakes(text, filesOf(noiraFile).map((used) => path.basename(used)));
-  return withoutEngineParts(readMistakes(text, [file, 'main.scene']));
+  if (isLonePart(noiraFile)) {
+    // On its own, Noira reads it as a game, so what it says may be wrong.
+    const message = "No game or program here uses this file, so it wasn't checked. A program starts at `fn main()`.";
+    return [{ file, line: 1, col: 0, message, hint: true }];
+  }
+  const mistakes = readMistakes(output || "`noira check` couldn't read this file.", [...files, 'main.scene']);
+  return isProgram(noiraFile) ? mistakes : withoutEngineParts(mistakes);
 }
 
 /**
@@ -97,7 +97,9 @@ function isGame(noiraFile) {
  * @param {string} noiraFile
  */
 async function playable(noir, noiraFile) {
-  return isGame(noiraFile) && reads(noir, path.basename(noiraFile));
+  if (!isGame(noiraFile)) return false;
+  const name = path.basename(noiraFile);
+  return isNewGame(noiraFile) ? playsNewGames(noir, name) : reads(noir, name);
 }
 
 /** What {@link ask} found out, by program, its date and the question. @type {Map<string, Promise<boolean>>} */
@@ -141,6 +143,40 @@ function reads(noir, name) {
   });
 }
 
+/** Writes a small game that needs Noira 0.1.36. @param {string} folder @param {string} name */
+function writeNewGame(folder, name) {
+  fs.writeFileSync(path.join(folder, 'main.scene'), 'noir-scene 1\n');
+  fs.writeFileSync(path.join(folder, name), 'noira 2\nuse part\n\non tick\n  let a = half(2)\n');
+  fs.writeFileSync(path.join(folder, `part${path.extname(name)}`), 'noira 2\nfn half(x: number) -> number\n  return x / 2\n');
+}
+
+/**
+ * Whether a build of NoirEngine plays games that {@link isNewGame} is about.
+ * @param {string} noir
+ * @param {string} name
+ */
+function playsNewGames(noir, name) {
+  return ask(noir, `new ${name}`, async (folder) => {
+    writeNewGame(folder, name);
+    const args = ['run', '--headless', '--frames', '0', '--scene', 'main.scene', '--result', 'result.json'];
+    return (await start(noir, args, folder)).code === 0;
+  });
+}
+
+/**
+ * Whether a build of Noira is new enough for a file. An older one finds mistakes that aren't there.
+ * @param {string} noira
+ * @param {string} noiraFile
+ */
+async function takes(noira, noiraFile) {
+  if (isProgram(noiraFile)) return takesPrograms(noira);
+  if (!isNewGame(noiraFile)) return true;
+  return ask(noira, 'new game', async (folder) => {
+    writeNewGame(folder, 'main.noira');
+    return (await start(noira, ['check', 'main.noira'], folder)).code === 0;
+  });
+}
+
 /**
  * Whether a build of Noira takes programs. One before 0.0.31 reads them as games and finds mistakes that aren't there.
  * @param {string} noira
@@ -172,7 +208,8 @@ async function build(noira, noiraFile) {
  * @param {number} [timeout]  In milliseconds.
  * @returns {Promise<{ code: number, output: string, printed: string }>}  `output` is what it wrote to stderr.
  */
-function start(program, args, cwd, timeout = 20_000) {
+function start(program, args, cwd, timeout = 60_000) {
+  // The first time, NoirEngine downloads Noira, which can take a while.
   // Before 0.1.0, `noira build` starts Cargo, which VS Code can miss in PATH too.
   const env = { ...process.env, PATH: [process.env.PATH ?? '', cargoFolder()].join(path.delimiter) };
   return new Promise((resolve) => {
@@ -186,4 +223,4 @@ function start(program, args, cwd, timeout = 20_000) {
   });
 }
 
-module.exports = { MAIN, build, check, find, isGame, playable, rulesIn, takesPrograms };
+module.exports = { MAIN, build, check, find, isGame, playable, rulesIn, takes };

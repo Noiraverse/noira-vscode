@@ -1,0 +1,5 @@
+noira 2
+component Patrol speed=2
+
+fn turn(guard)
+  guard.vx = guard.Patrol.speed

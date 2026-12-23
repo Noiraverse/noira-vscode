@@ -1,0 +1,5 @@
+noira 2
+use pixel
+
+fn doubled(x: number) -> number
+  return pixel_size() * x

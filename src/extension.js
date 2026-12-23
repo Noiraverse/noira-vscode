@@ -5,8 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const vscode = require('vscode');
 const { underline } = require('./mistakes');
-const { isPart, isProgram, programOf } = require('./parts');
-const { MAIN, build, check, find, isGame, playable, rulesIn, takesPrograms } = require('./programs');
+const { firstOf, isLonePart, isProgram } = require('./parts');
+const { MAIN, build, check, find, isGame, playable, rulesIn, takes } = require('./programs');
 
 const HELP = 'https://github.com/Noiraverse/noira-vscode#install';
 
@@ -45,7 +45,7 @@ function activate(context) {
     fs.rmSync(result, { force: true });
     if (latest.get(file) !== turn) return mistakes;
     await show(file, mistakes ?? []);
-    if (!mistakes) tellOnce(`${missing(file, found.noir)} Until then, mistakes in this file won't be underlined.`);
+    if (!mistakes) tellOnce(`${missing(file, found)} Until then, mistakes in this file won't be underlined.`);
     return mistakes;
   };
 
@@ -100,16 +100,16 @@ function activate(context) {
   const run = async () => {
     const file = await currentFile();
     if (!file) return;
-    if (isPart(file)) {
-      vscode.window.showErrorMessage(`No program in this folder uses ${path.basename(file)}. A program starts at \`fn main()\`.`);
+    if (isLonePart(file)) {
+      vscode.window.showErrorMessage(`No game or program here uses ${path.basename(file)}. A program starts at \`fn main()\`.`);
       return;
     }
     const { noira, noir } = programs();
     const once = isProgram(file);
     const window = noir && (await playable(noir, file));
     let program = window ? noir : noira;
-    if (!program || (once && !(await takesPrograms(program)))) {
-      if ((await vscode.window.showErrorMessage(missing(file, noir), 'How to Install')) === 'How to Install') openHelp();
+    if (!program || (!window && !(await takes(program, file)))) {
+      if ((await vscode.window.showErrorMessage(missing(file, programs()), 'How to Install')) === 'How to Install') openHelp();
       return;
     }
     const mistakes = await checkFile(file);
@@ -217,14 +217,13 @@ const colors = {
 };
 
 /**
- * The game or program that a document belongs to, by its Noira file: the document itself, the program that uses it, or
- * the rules next to a scene.
+ * The game or program that a document belongs to, by its first file. For a scene, those are the rules next to it.
  * @param {vscode.TextDocument} document
  * @returns {string | undefined}
  */
 function gameOf(document) {
   if (document.uri.scheme !== 'file') return undefined;
-  if (document.languageId === 'noira') return programOf(document.uri.fsPath) ?? document.uri.fsPath;
+  if (document.languageId === 'noira') return firstOf(document.uri.fsPath);
   if (path.basename(document.uri.fsPath) !== 'main.scene') return undefined;
   return rulesIn(path.dirname(document.uri.fsPath));
 }
@@ -232,12 +231,13 @@ function gameOf(document) {
 /**
  * What to install when nothing can check or run a file.
  * @param {string} file
- * @param {string | undefined} noir  NoirEngine, if it's installed but can't take this file.
+ * @param {{ noira?: string, noir?: string }} programs  The ones that are installed but can't take this file.
  */
-function missing(file, noir) {
+function missing(file, { noira, noir }) {
   if (isProgram(file)) return 'A file with `fn main()` is a program, not a game. NoirEngine only plays games. Install Noira 0.1.0 or newer to check and run it.';
+  if (noira) return `Your Noira is too old for ${path.basename(file)}. Install 0.1.36 or newer.`;
   if (!noir) return 'Install NoirEngine to check games and run them in a window, or Noira to do it without one.';
-  if (isGame(file)) return `Your NoirEngine is too old to read ${path.basename(file)}. Update it, or install Noira too.`;
+  if (isGame(file)) return `Your NoirEngine is too old for ${path.basename(file)}. Update it, or install Noira too.`;
   return `NoirEngine only takes a ${MAIN.join(', ').replace(/, (?=[^,]*$)/, ' or ')} with a main.scene next to it. Install Noira for other files.`;
 }
 

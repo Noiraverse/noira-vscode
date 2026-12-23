@@ -1,0 +1,10 @@
+noir-scene 1
+[walker]
+Position x=20 y=20
+Velocity
+Sprite w=8 h=8 color=#ff6060
+Patrol
+[score]
+Position x=10 y=10
+Text text="0"
+Counter

@@ -5,7 +5,7 @@ VS Code extension for [Noira](https://github.com/Noiraverse/Noira), the AI-first
 - Works with `.na` files, and with the longer endings `.noi` and `.noira`.
 - Colors for the whole language, for games and for programs with `fn main()`, and a swatch next to each color such as `#4cb05a`.
 - Two-space indentation. A new line after `if`, `for`, `while`, `spawn` and the like is indented for you, and blocks fold.
-- Mistakes are underlined when you open or save a file, in `main.scene` and the files a program uses too.
+- Mistakes are underlined when you open or save a file, in `main.scene` and other files of the game or program too.
 - The play button at the top right, or F5, saves the game or program and runs it. If it has mistakes, they are listed instead.
 - The Noira cat as the icon of Noira files, if your icon theme has none for them.
 
@@ -37,7 +37,11 @@ If you have both, the extension uses NoirEngine for a `main.na`, `main.noi` or `
 
 A file with `fn main()` is a program that runs once, not a game. Programs need `noira`, best in version 0.1.0 or newer. NoirEngine only plays games.
 
-The play button builds the program with `noira build` and runs it in the terminal. The build goes in a `build` folder next to your file, so you may want to add that folder to your `.gitignore`. You can also press play in a file that the program takes in with `use`.
+The play button builds the program with `noira build` and runs it in the terminal. The build goes in a `build` folder next to your file, so you may want to add that folder to your `.gitignore`.
+
+## More than one file
+
+When a game or program takes in other files with `use`, mistakes are underlined in those too, also in the folder `libraries`. Pressing play in one of them runs the game or program it belongs to. For games, this needs NoirEngine v0.0.212 or Noira 0.1.36, or newer.
 
 ## While a game runs
 
@@ -62,7 +66,7 @@ npm test
 npm run package
 ```
 
-`samples` has three small games: `lamp` (`main.na`), `stars` (`main.noi`) and `tag` (`main.noira`). Open one to see the colors, or press play to try it. `lamp` uses nearly everything that games have. `test/program` is a small program with nearly everything that only programs have.
+`samples` has three small games: `lamp` (`main.na`), `stars` (`main.noi`) and `tag` (`main.noira`). Open one to see the colors, or press play to try it. `lamp` uses nearly everything that games have. `test/program` is a small program with much of what only programs have, and `test/game` is a game with libraries.
 
 The tests that check real games are skipped when `noira` or `noir` isn't installed. `npm run package` makes the `.vsix` file.
 

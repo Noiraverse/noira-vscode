@@ -1,0 +1,3 @@
+noira 2
+fn pixel_size() -> number
+  return 2.0
