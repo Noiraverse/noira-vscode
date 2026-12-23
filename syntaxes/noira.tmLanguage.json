@@ -29,6 +29,27 @@
       ]
     },
     {
+      "comment": "const width = 80",
+      "match": "^(const)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "storage.type.noira" },
+        "2": { "name": "variable.other.constant.noira" }
+      }
+    },
+    {
+      "comment": "enum Page list new import",
+      "begin": "^(enum)\\s+([A-Za-z_]\\w*)",
+      "beginCaptures": {
+        "1": { "name": "storage.type.enum.noira" },
+        "2": { "name": "entity.name.type.noira" }
+      },
+      "end": "$",
+      "patterns": [
+        { "include": "#comment" },
+        { "match": "[A-Za-z_]\\w*", "name": "variable.other.enummember.noira" }
+      ]
+    },
+    {
       "comment": "A line under spawn: Position x=1 y=2",
       "begin": "^\\s+([A-Z]\\w*)(?=\\s|$)",
       "beginCaptures": { "1": { "name": "entity.name.type.noira" } },
@@ -106,19 +127,36 @@
             "2": { "name": "punctuation.accessor.noira" }
           }
         },
-        { "match": "\\b(?:bool|bytes|int|int32|number|text|whole)\\b", "name": "support.type.noira" },
+        { "match": "\\b(?:bool|bytes|int|int32|mistake|number|text|whole)\\b", "name": "support.type.noira" },
         { "match": "[A-Za-z_]\\w*", "name": "entity.name.type.noira" },
         { "match": "\\?", "name": "keyword.operator.optional.noira" }
       ]
     },
     "text": {
-      "comment": "In a program, \\n, \\\" and \\\\ stand for other signs. In a game, a \\ is only a \\, also right before the last quote.",
+      "comment": "In a program, \\n, \\t, \\\" and \\\\ stand for other signs. In a game, a \\ is only a \\, also right before the last quote.",
       "patterns": [
         {
-          "match": "\"(?:[^\"\\\\]|\\\\[n\"\\\\])*\"",
+          "comment": "f\"{name} is {age}\". A hole can have quotes of its own",
+          "begin": "\\bf\"",
+          "end": "\"|$",
+          "name": "string.interpolated.noira",
+          "patterns": [
+            { "match": "\\{\\{|\\}\\}|\\\\[nt\"\\\\]", "name": "constant.character.escape.noira" },
+            {
+              "begin": "\\{",
+              "beginCaptures": { "0": { "name": "punctuation.section.embedded.noira" } },
+              "end": "(\\})|$",
+              "endCaptures": { "1": { "name": "punctuation.section.embedded.noira" } },
+              "contentName": "meta.embedded.line.noira",
+              "patterns": [{ "include": "#expression" }]
+            }
+          ]
+        },
+        {
+          "match": "\"(?:[^\"\\\\]|\\\\[nt\"\\\\])*\"",
           "name": "string.quoted.double.noira",
           "captures": {
-            "0": { "patterns": [{ "match": "\\\\[n\"\\\\]", "name": "constant.character.escape.noira" }] }
+            "0": { "patterns": [{ "match": "\\\\[nt\"\\\\]", "name": "constant.character.escape.noira" }] }
           }
         },
         { "match": "\"[^\"]*\"", "name": "string.quoted.double.noira" }
@@ -163,10 +201,22 @@
         { "include": "#take" },
         { "match": "\\bnone\\b", "name": "constant.language.none.noira" },
         { "match": "\\blet\\b", "name": "storage.type.noira" },
+        {
+          "comment": "fn load() -> int or mistake",
+          "match": "\\b(or)\\s+(mistake)(?=\\s*(?:#|$))",
+          "captures": {
+            "1": { "name": "keyword.control.noira" },
+            "2": { "name": "support.type.noira" }
+          }
+        },
         { "match": "\\b(?:and|or|not)\\b", "name": "keyword.operator.logical.noira" },
         {
-          "comment": "expect, match, test and wait are reserved. while is for programs",
-          "match": "\\b(?:all|break|component|continue|else|expect|fn|for|if|in|match|noira|on|return|spawn|test|wait|while)\\b",
+          "match": "\\b(?:break|const|continue|else|enum|expect|fail|fn|for|if|in|match|return|try|while)\\b",
+          "name": "keyword.control.noira"
+        },
+        {
+          "comment": "These can be names in a program, so they only count where a game uses them",
+          "match": "(?<=\\bin )all(?= [A-Z])|\\bspawn(?=\\s*(?:#\\s|$))",
           "name": "keyword.control.noira"
         },
         {
@@ -180,15 +230,15 @@
         },
         {
           "comment": "The functions of programs",
-          "match": "\\b(?:args|bit_and|bit_or|bytes|can_read|changed_at|clock|contains|copy|create_folder|delete_file|embed|ends_with|environment|exists|exit|exit_code|filled|find|finished|from_bytes|get_byte|get_int32|get_number|get_text|insert|int|is_folder|is_int|is_number|join|kill|length|lines|list_folder|lower|number|own_path|platform|pop|print|print_error|push|put_byte|put_int32|put_number|read_file|remove|rename_file|replace|reverse|run|shift_left|shift_right|sleep|slice|sort|split|start|start_alone|starts_with|text|trim|upper|without_accents|write_bytes|write_file)(?=\\s*\\()",
+          "match": "\\b(?:args|bit_and|bit_or|bit_xor|bytes|can_read|changed_at|clock|contains|copy|create_folder|delete_file|embed|ends_with|environment|exists|exit|exit_code|filled|find|finished|from_bytes|get_byte|get_int32|get_number|get_text|insert|int|is_folder|is_int|is_number|join|kill|length|lines|list_folder|lower|number|own_path|platform|pop|print|print_error|push|put_byte|put_int32|put_number|read_file|read_input|read_line|remove|rename_file|replace|reverse|rotate_right|run|shift_left|shift_right|sleep|slice|sort|split|start|start_alone|starts_with|text|trim|upper|without_accents|write_bytes|write_file)(?=\\s*\\()",
           "name": "support.function.noira"
         },
         { "match": "[a-z_]\\w*(?=\\s*\\()", "name": "entity.name.function.call.noira" },
         { "match": "\\b[A-Z]\\w*", "name": "entity.name.type.noira" },
         { "match": "\\.\\.", "name": "keyword.operator.range.noira" },
         { "match": "==|!=|<=|>=|<|>", "name": "keyword.operator.comparison.noira" },
-        { "match": "\\+=|-=|\\*=|/=|=", "name": "keyword.operator.assignment.noira" },
-        { "match": "[+\\-*/%]", "name": "keyword.operator.arithmetic.noira" },
+        { "match": "\\+=|-=|\\*=|//=|/=|=", "name": "keyword.operator.assignment.noira" },
+        { "match": "//|[+\\-*/%]", "name": "keyword.operator.arithmetic.noira" },
         { "match": "[a-z_]\\w*", "name": "variable.other.noira" }
       ]
     }

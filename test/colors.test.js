@@ -166,6 +166,35 @@ test('new in Noira 0.1.53', async () => {
   await has('  let parts = split(trim(line), ",")', 'split support.function', 'trim support.function');
 });
 
+test('new in Noira 0.2.5', async () => {
+  await has('const width = 7 // 2 # w', 'const storage.type', 'width variable.other.constant', '// keyword.operator.arithmetic', '# w comment.line.number-sign');
+  await has('  x //= 2', '//= keyword.operator.assignment');
+  await has('enum Page list new', 'enum storage.type.enum', 'Page entity.name.type', 'list variable.other.enummember', 'new variable.other.enummember');
+  await has('  match page\n    Page.new, noice.Page.list', 'match keyword.control', 'Page entity.name.type', 'new variable.other.property', 'list variable.other.property');
+  await has(
+    '  print(f"{{a}} {join(names, ", ")} is {age // 2}\\t" + b)',
+    '{{ constant.character.escape',
+    '{ punctuation.section.embedded',
+    'join support.function',
+    '", " string.quoted.double',
+    'is string.interpolated',
+    'age variable.other',
+    '\\t constant.character.escape',
+    'b variable.other',
+  );
+  await has('fn load(problem: mistake) -> int or mistake', 'or keyword.control', 'mistake support.type');
+  await has('  let a = try f() else problem', 'try keyword.control', 'else keyword.control', 'problem variable.other');
+  await has('  fail "no name"', 'fail keyword.control');
+  await has('  let all = wait + test + spawn + on', 'all variable.other', 'wait variable.other', 'test variable.other', 'spawn variable.other', 'on variable.other');
+});
+
+test('new lines are indented where a block begins', () => {
+  const { indentationRules } = JSON.parse(fs.readFileSync(path.join(__dirname, '../language-configuration.json'), 'utf8'));
+  const more = new RegExp(indentationRules.increaseIndentPattern);
+  for (const line of ['  match page', '    Page.new, noice.Page.list', '    Page.new # one', '  let a = f() else', '  else']) assert.match(line, more);
+  for (const line of ['  let a = f() else 0', '  match = 4', '  print("else")', 'const width = 80', 'enum Page list new', '  page = Page.new']) assert.doesNotMatch(line, more);
+});
+
 test('text with a \\ in it', async () => {
   await has('  print("a\\n\\"b\\\\" + c)', '\\n constant.character.escape', '\\" constant.character.escape', '\\\\ constant.character.escape', 'c variable.other');
   await has('  show(banner, "C:\\")', '"C:\\" string.quoted.double', 'banner variable.other');

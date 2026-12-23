@@ -133,20 +133,24 @@ function ask(program, question, attempt) {
 async function playsGames(noir) {
   return noir !== undefined && ask(noir, 'game', async (folder) => {
     fs.writeFileSync(path.join(folder, 'main.scene'), 'noir-scene 1\n');
-    fs.writeFileSync(path.join(folder, 'main.na'), 'noira 2\non tick\n  let a = 1\n');
-    return (await start(noir, ['check', 'main.na'], folder)).code === 0;
+    // NoirEngine 0.0.219 needs the first line, and one with Noira 0.2.5 doesn't take it.
+    for (const first of ['noira 2\n', '']) {
+      fs.writeFileSync(path.join(folder, 'main.na'), `${first}on tick\n  let a = 1\n`);
+      if ((await start(noir, ['check', 'main.na'], folder)).code === 0) return true;
+    }
+    return false;
   });
 }
 
 /**
- * Whether Noira is there and takes programs. One before 0.0.31 finds mistakes in them that aren't there.
+ * Whether Noira is there and new enough. One before 0.2.5 finds mistakes in programs that aren't there.
  * @param {string | undefined} noira
  * @returns {Promise<boolean>}
  */
 async function takesPrograms(noira) {
   return noira !== undefined && ask(noira, 'program', async (folder) => {
-    fs.writeFileSync(path.join(folder, 'main.noira'), 'noira 1\nfn main()\n  exit(0)\n');
-    return (await start(noira, ['check', 'main.noira'], folder)).code === 0;
+    fs.writeFileSync(path.join(folder, 'main.na'), 'const code = 0\n\nfn main()\n  exit(code)\n');
+    return (await start(noira, ['check', 'main.na'], folder)).code === 0;
   });
 }
 

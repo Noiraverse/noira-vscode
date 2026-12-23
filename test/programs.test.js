@@ -54,7 +54,7 @@ test('checks and builds a program with the files it uses', { skip: !find('noira'
   const [file, used] = [path.join(folder, 'main.na'), path.join(folder, 'words.na')];
   if (!(await takesPrograms(noira))) {
     assert.equal(await check(file, { noira }), undefined);
-    return t.skip('this build of noira is older than programs');
+    return t.skip('this build of noira is older than 0.2.5');
   }
   assert.deepEqual(await check(file, { noira }), []);
   const { program, trouble } = await build(noira, file);
@@ -119,16 +119,17 @@ test('a part of a program that nothing uses gives a hint', { skip: !find('noira'
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'noira-test-'));
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const file = path.join(folder, 'part.na');
-  fs.writeFileSync(file, 'noira 1\nrecord Node value=0\n\nfn next(n: Node) -> int\n  return n.value + 1\n');
-  const found = await check(file, { noira: find('noira', '') });
+  fs.writeFileSync(file, 'record Node value=0\n\nfn next(n: Node) -> int\n  return n.value + 1\n');
+  const noira = find('noira', '');
+  if (!(await takesPrograms(noira))) return t.skip('this build of noira is older than 0.2.5');
+  const found = await check(file, { noira });
   assert.ok(found.length === 1 && found[0].hint, JSON.stringify(found));
 
   // Functions for other languages need no `fn main()`.
-  fs.writeFileSync(file, 'noira 2\nexport fn half(n: int) -> int\n  return zz\n');
+  fs.writeFileSync(file, 'export fn half(n: int) -> int\n  return zz\n');
   assert.ok(isForOthers(file) && isProgram(file));
-  const [mistake] = await check(file, { noira: find('noira', '') });
-  if (mistake.line === 2) return t.skip('this build of noira is older than `export`');
-  assert.ok(mistake.line === 3 && !mistake.hint, JSON.stringify(mistake));
+  const [mistake] = await check(file, { noira });
+  assert.ok(mistake.line === 2 && !mistake.hint, JSON.stringify(mistake));
 });
 
 test('the first of main.na, main.noi and main.noira is the game', (t) => {

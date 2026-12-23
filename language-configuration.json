@@ -10,12 +10,12 @@
   "wordPattern": "#[0-9A-Fa-f]+|[A-Za-z_][A-Za-z0-9_]*|\\d+(?:\\.\\d+)?",
   "folding": { "offSide": true },
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(?:(?!(?:export\\s+)?fn\\b.*\\)[^\"#]*=\\s*\")(?:on|library|export|fn|if|else|for|while)\\b(?!\\s*=).*|(?:let\\s+\\w+\\s*=\\s*)?spawn\\s*(?:#\\s.*)?)$",
+    "increaseIndentPattern": "^\\s*(?:(?!(?:export\\s+)?fn\\b.*\\)[^\"#]*=\\s*\")(?:on|library|export|fn|if|else|for|while|match)\\b(?!\\s*=).*|(?:\\w+\\.)?[A-Z]\\w*\\.\\w+(?:\\s*,\\s*(?:\\w+\\.)?[A-Z]\\w*\\.\\w+)*\\s*(?:#\\s.*)?|[^\"#]*\\belse\\s*(?:#\\s.*)?|(?:let\\s+\\w+\\s*=\\s*)?spawn\\s*(?:#\\s.*)?)$",
     "decreaseIndentPattern": "^\\s*else\\b"
   },
   "onEnterRules": [
     {
-      "beforeText": "^\\s*(?:return\\b.*|break|continue)\\s*(?:#\\s.*)?$",
+      "beforeText": "^\\s*(?:(?:return|fail)\\b.*|break|continue)\\s*(?:#\\s.*)?$",
       "action": { "indent": "outdent" }
     }
   ]

@@ -241,7 +241,7 @@ function gameOf(document) {
  */
 function missing(file, { noira, noir }) {
   const name = path.basename(file);
-  if (isProgram(file)) return noira ? `Your Noira is too old for ${name}. Update it.` : `Install Noira to check and run ${name}.`;
+  if (isProgram(file)) return noira ? `Your Noira is too old for ${name}. Update it to 0.2.5 or newer.` : `Install Noira to check and run ${name}.`;
   return noir ? `Your NoirEngine is too old for ${name}. Update it to 0.0.219 or newer.` : `${name} is a game. Install NoirEngine to check and play it.`;
 }
 

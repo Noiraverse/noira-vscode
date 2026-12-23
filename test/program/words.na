@@ -1,4 +1,3 @@
-noira 1
 # Used by main.na.
 fn quoted(word: text) -> text
   return "\"" + word + "\""
