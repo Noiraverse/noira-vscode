@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vscode = require('vscode');
 const { underline } = require('./mistakes');
-const { firstOf, isLonePart, isProgram } = require('./parts');
+const { firstOf, isForOthers, isLonePart, isProgram } = require('./parts');
 const { MAIN, build, check, find, isGame, playable, rulesIn, takes } = require('./programs');
 
 const HELP = 'https://github.com/Noiraverse/noira-vscode#install';
@@ -102,6 +102,11 @@ function activate(context) {
     if (!file) return;
     if (isLonePart(file)) {
       vscode.window.showErrorMessage(`No game or program here uses ${path.basename(file)}. A program starts at \`fn main()\`.`);
+      return;
+    }
+    if (isForOthers(file)) {
+      const text = `${path.basename(file)} has no \`fn main()\`, so there is nothing to run. Other programs can call its functions after \`noira build --library\`.`;
+      vscode.window.showErrorMessage(text);
       return;
     }
     const { noira, noir } = programs();
@@ -234,7 +239,7 @@ function gameOf(document) {
  * @param {{ noira?: string, noir?: string }} programs  The ones that are installed but can't take this file.
  */
 function missing(file, { noira, noir }) {
-  if (isProgram(file)) return 'A file with `fn main()` is a program, not a game. NoirEngine only plays games. Install Noira 0.1.0 or newer to check and run it.';
+  if (isProgram(file)) return `${path.basename(file)} is a program, not a game. NoirEngine only plays games. Install Noira 0.1.0 or newer to check and run it.`;
   if (noira) return `Your Noira is too old for ${path.basename(file)}. Install 0.1.36 or newer.`;
   if (!noir) return 'Install NoirEngine to check games and run them in a window, or Noira to do it without one.';
   if (isGame(file)) return `Your NoirEngine is too old for ${path.basename(file)}. Update it, or install Noira too.`;

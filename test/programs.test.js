@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { filesOf, firstOf, isLonePart, isNewGame, isProgram } = require('../src/parts');
+const { filesOf, firstOf, isForOthers, isLonePart, isNewGame, isProgram } = require('../src/parts');
 const { MAIN, build, check, find, isGame, playable, takes } = require('../src/programs');
 
 const SAMPLES = path.join(__dirname, '../samples');
@@ -117,6 +117,13 @@ test('a part of a program that nothing uses gives a hint', { skip: !find('noira'
   const found = await check(file, { noira: find('noira', '') }, '');
   if (!found) return t.skip('this build of noira is older than programs with parts');
   assert.ok(found.length === 1 && found[0].hint, JSON.stringify(found));
+
+  // Functions for other languages need no `fn main()`.
+  fs.writeFileSync(file, 'noira 2\nexport fn half(n: int) -> int\n  return zz\n');
+  assert.ok(isForOthers(file) && isProgram(file));
+  const [mistake] = await check(file, { noira: find('noira', '') }, '');
+  if (mistake.line === 2) return t.skip('this build of noira is older than `export`');
+  assert.ok(mistake.line === 3 && !mistake.hint, JSON.stringify(mistake));
 });
 
 test('the first of main.na, main.noi and main.noira is the game', (t) => {

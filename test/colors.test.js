@@ -152,6 +152,20 @@ test('libraries and memory', async () => {
   );
 });
 
+test('new in Noira 0.1.53', async () => {
+  await has(
+    'export fn half(n: int) -> int',
+    'export storage.modifier',
+    'fn storage.type.function',
+    'half entity.name.function',
+    'n variable.parameter',
+    'int support.type',
+  );
+  await has('  sort(jobs, by=name)', 'sort support.function', 'by variable.other.property', 'name variable.other');
+  await has('library "SDL3.dll", "libSDL3.so.0"', 'library keyword.control', '"libSDL3.so.0" string.quoted.double');
+  await has('  let parts = split(trim(line), ",")', 'split support.function', 'trim support.function');
+});
+
 test('text with a \\ in it', async () => {
   await has('  print("a\\n\\"b\\\\" + c)', '\\n constant.character.escape', '\\" constant.character.escape', '\\\\ constant.character.escape', 'c variable.other');
   await has('  show(banner, "C:\\")', '"C:\\" string.quoted.double', 'banner variable.other');

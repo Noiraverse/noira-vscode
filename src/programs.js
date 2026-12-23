@@ -64,12 +64,14 @@ async function check(noiraFile, programs, resultFile) {
   // shortcut: this reads the text for people, use `check --json` once Noira has it.
   const { code, output } = await start(programs.noira, ['check', file], folder);
   if (code === 0) return [];
-  if (isLonePart(noiraFile)) {
-    // On its own, Noira reads it as a game, so what it says may be wrong.
-    const message = "No game or program here uses this file, so it wasn't checked. A program starts at `fn main()`.";
-    return [{ file, line: 1, col: 0, message, hint: true }];
-  }
   const mistakes = readMistakes(output || "`noira check` couldn't read this file.", [...files, 'main.scene']);
+  if (isLonePart(noiraFile)) {
+    // Before 0.1.54, Noira reads it as a game, so what it says may be wrong. After that, it only misses `fn main()`.
+    const others = mistakes.filter((m) => !m.message.startsWith('a program starts at `fn main()`'));
+    const read = others.length < mistakes.length;
+    const message = `No game or program here uses this file${read ? '' : ", so it wasn't checked"}. A program starts at \`fn main()\`.`;
+    return [...(read ? others : []), { file, line: 1, col: 0, message, hint: true }];
+  }
   return isProgram(noiraFile) ? mistakes : withoutEngineParts(mistakes);
 }
 

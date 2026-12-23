@@ -19,7 +19,7 @@ code --install-extension noirmoon.noira-vscode
 
 Colors work right away. To check and run games, install at least one of these.
 
-**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Its [quick start](https://github.com/Noiraverse/NoirEngine#quick-start) shows how to install the `noir` program. It needs [Rust](https://rustup.rs).
+**NoirEngine** v0.0.162 or newer opens the game in a window and knows every component. Versions v0.0.150 to v0.0.161 work too, but they only play a `main.noira`. Download the file for your system from [its releases](https://github.com/Noiraverse/NoirEngine/releases) and put it in a folder on your `PATH` as `noir.exe` on Windows or `noir` elsewhere. Or set its full path in `noira.noirPath`.
 
 **Noira** alone checks files, and runs a game without a window. It needs nothing else. Download the file for your system from the [latest release](https://github.com/Noiraverse/Noira/releases/latest):
 

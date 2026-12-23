@@ -56,11 +56,12 @@
       "name": "keyword.control.noira"
     },
     {
-      "begin": "^\\s*(fn)\\s+([A-Za-z_]\\w*)\\s*(\\()",
+      "begin": "^\\s*(?:(export)\\s+)?(fn)\\s+([A-Za-z_]\\w*)\\s*(\\()",
       "beginCaptures": {
-        "1": { "name": "storage.type.function.noira" },
-        "2": { "name": "entity.name.function.noira" },
-        "3": { "name": "punctuation.definition.parameters.noira" }
+        "1": { "name": "storage.modifier.noira" },
+        "2": { "name": "storage.type.function.noira" },
+        "3": { "name": "entity.name.function.noira" },
+        "4": { "name": "punctuation.definition.parameters.noira" }
       },
       "end": "\\)|$",
       "endCaptures": { "0": { "name": "punctuation.definition.parameters.noira" } },
@@ -179,7 +180,7 @@
         },
         {
           "comment": "The functions of programs",
-          "match": "\\b(?:args|bit_and|bit_or|bytes|can_read|changed_at|clock|copy|create_folder|delete_file|embed|environment|exists|exit|exit_code|finished|from_bytes|get_byte|get_int32|get_number|get_text|int|join|kill|length|number|own_path|pop|print|print_error|push|put_byte|put_int32|put_number|read_file|run|shift_left|shift_right|sleep|slice|start|start_alone|text|write_bytes|write_file)(?=\\s*\\()",
+          "match": "\\b(?:args|bit_and|bit_or|bytes|can_read|changed_at|clock|contains|copy|create_folder|delete_file|embed|ends_with|environment|exists|exit|exit_code|filled|find|finished|from_bytes|get_byte|get_int32|get_number|get_text|insert|int|is_folder|is_int|is_number|join|kill|length|lines|list_folder|lower|number|own_path|platform|pop|print|print_error|push|put_byte|put_int32|put_number|read_file|remove|rename_file|replace|reverse|run|shift_left|shift_right|sleep|slice|sort|split|start|start_alone|starts_with|text|trim|upper|without_accents|write_bytes|write_file)(?=\\s*\\()",
           "name": "support.function.noira"
         },
         { "match": "[a-z_]\\w*(?=\\s*\\()", "name": "entity.name.function.call.noira" },

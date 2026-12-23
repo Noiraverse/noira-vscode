@@ -21,7 +21,16 @@ function read(file) {
  * @param {string} file
  */
 function isProgram(file) {
-  return /^fn main\(/m.test(read(file));
+  return /^fn main\(/m.test(read(file)) || isForOthers(file);
+}
+
+/**
+ * Whether a file only has functions that programs in other languages can call. It can be checked like a program, but not run.
+ * @param {string} file
+ */
+function isForOthers(file) {
+  const source = read(file);
+  return /^export +fn /m.test(source) && !/^fn main\(/m.test(source);
 }
 
 /**
@@ -29,7 +38,7 @@ function isProgram(file) {
  * @param {string} file
  */
 function isFirst(file) {
-  return /^(?:fn main\(|on (?:start|tick|late)\b)/m.test(read(file)) || path.parse(file).name === 'main';
+  return /^(?:fn main\(|export +fn |on (?:start|tick|late)\b)/m.test(read(file)) || path.parse(file).name === 'main';
 }
 
 /**
@@ -95,4 +104,4 @@ function isNewGame(first) {
   return /^(?:use |noira +2\b|fn \w+\([^#\n]*(?::|->))/m.test(read(first)) && !isProgram(first);
 }
 
-module.exports = { filesOf, firstOf, isFirst, isLonePart, isNewGame, isProgram };
+module.exports = { filesOf, firstOf, isForOthers, isLonePart, isNewGame, isProgram };
