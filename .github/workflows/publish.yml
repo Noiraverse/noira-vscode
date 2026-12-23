@@ -1,5 +1,6 @@
-# Tests every push on Windows and Linux. A push to main then builds the .vsix file, which is at the bottom of the
-# run's page, and publishes it to the VS Code Marketplace. A version that is already there is left alone.
+# Tests every push on Windows. Linux is paused, because Noira has no file for it. A push to main
+# then builds the .vsix file, which is at the bottom of the run's page, and publishes it to the VS Code Marketplace.
+# A version that is already there is left alone.
 #
 # There is no token to keep: the Marketplace trusts this file by its name, in this repository. If you rename it,
 # change the policy under Trusted Publishing on the publisher's Marketplace page too.
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
